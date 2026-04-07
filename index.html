@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KABADI-8D | Cyber Athletics</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <style>
+    /* ---- HERO ---- */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding-top: var(--nav-height);
+      position: relative;
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: var(--space-16);
+      align-items: center;
+      width: 100%;
+    }
+
+    .hero-title {
+      font-size: clamp(56px, 8vw, 96px);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -3px;
+      color: var(--navy);
+      margin-bottom: var(--space-3);
+    }
+
+    .hero-subtitle {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: var(--brick);
+      margin-bottom: var(--space-4);
+    }
+
+    .hero-tagline {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: var(--space-10);
+    }
+
+    .hero-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      max-width: 380px;
+    }
+
+    .hero-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4) var(--space-6);
+      border: 1.5px solid var(--border-light);
+      border-radius: 10px;
+      background: #fff;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hero-btn:hover {
+      border-color: var(--brick);
+      background: rgba(192,57,43,0.03);
+      transform: translateX(4px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }
+
+    .hero-btn-label {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+
+    .hero-btn-desc {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hero-btn-arrow {
+      font-size: 20px;
+      color: var(--brick);
+      transition: transform 0.2s ease;
+    }
+
+    .hero-btn:hover .hero-btn-arrow { transform: translateX(4px); }
+
+    /* ---- HERO RIGHT (Canvas + Stats) ---- */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-6);
+    }
+
+    #hero-canvas {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .hero-stat {
+      padding: var(--space-3) var(--space-4);
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+    }
+
+    .hero-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-stat-value.accent { color: var(--steel); }
+
+    /* ---- TACTICAL BRIDGE ---- */
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-6);
+    }
+
+    .bridge-card {
+      text-align: center;
+      padding: var(--space-10) var(--space-6);
+    }
+
+    .bridge-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto var(--space-5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 24px;
+    }
+
+    .bridge-card:nth-child(1) .bridge-icon { background: rgba(41,128,185,0.1); color: var(--steel); }
+    .bridge-card:nth-child(2) .bridge-icon { background: rgba(192,57,43,0.1); color: var(--brick); }
+    .bridge-card:nth-child(3) .bridge-icon { background: rgba(0,212,170,0.1); color: var(--cyan); }
+
+    .bridge-phase {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: var(--space-2);
+    }
+
+    .bridge-card:nth-child(1) .bridge-phase { color: var(--steel); }
+    .bridge-card:nth-child(2) .bridge-phase { color: var(--brick); }
+    .bridge-card:nth-child(3) .bridge-phase { color: var(--cyan); }
+
+    .bridge-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: var(--space-3);
+    }
+
+    .bridge-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    /* ---- MUD TO MILLISECONDS ---- */
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .comparison-table td {
+      padding: var(--space-5) var(--space-6);
+      vertical-align: middle;
+      font-size: 15px;
+    }
+
+    .comparison-table tr { border-bottom: 1px solid var(--border-light); }
+    .comparison-table tr:last-child { border-bottom: none; }
+
+    .comp-physical {
+      width: 42%;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .comp-arrow {
+      width: 16%;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--brick);
+    }
+
+    .comp-digital {
+      width: 42%;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      line-height: 1.7;
+    }
+
+    /* ---- LEADERBOARD PREVIEW ---- */
+    .lb-container {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .lb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .lb-header h3 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .lb-your-rank {
+      padding: var(--space-4) var(--space-6);
+      background: rgba(192,57,43,0.04);
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lb-your-rank span {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ---- FOOTER ---- */
+    .footer {
+      padding: var(--space-16) 0 var(--space-10);
+      text-align: center;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .footer-dedication {
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: var(--space-3);
+    }
+
+    .footer-brand {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 900px) {
+      .hero-inner {
+        grid-template-columns: 1fr;
+        gap: var(--space-10);
+        text-align: center;
+      }
+
+      .hero-buttons { max-width: 100%; }
+
+      .bridge-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-4);
+      }
+
+      .comparison-table td { padding: var(--space-3) var(--space-2); font-size: 13px; }
+      .comp-arrow { font-size: 16px; }
+    }
+  </style>
+</head>
+<body class="light-mode">
+  <nav id="main-nav" class="nav"></nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-inner">
+        <div class="hero-left animate-in">
+          <h1 class="hero-title">KABADI-8D</h1>
+          <p class="hero-subtitle">CYBER ATHLETICS</p>
+          <p class="hero-tagline">breathe. raid. return.</p>
+          <div class="hero-buttons">
+            <a href="online.html" class="hero-btn">
+              <div>
+                <div class="hero-btn-label">ONLINE</div>
+                <div class="hero-btn-desc">Global leaderboard. Ghost races. Async raids.</div>
+              </div>
+              <span class="hero-btn-arrow">→</span>
+            </a>
+            <a href="local.html" class="hero-btn">
+              <div>
+                <div class="hero-btn-label">LOCAL</div>
+                <div class="hero-btn-desc">Head-to-head. Same device. One court.</div>
+              </div>
+              <span class="hero-btn-arrow">→</span>
+            </a>
+            <a href="realworld.html" class="hero-btn">
+              <div>
+                <div class="hero-btn-label">REAL WORLD</div>
+                <div class="hero-btn-desc">Log your match. Earn your tier.</div>
+              </div>
+              <span class="hero-btn-arrow">→</span>
+            </a>
+          </div>
+        </div>
+        <div class="hero-right animate-in animate-in-delay-2">
+          <canvas id="hero-canvas" width="360" height="360"></canvas>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="hero-stat-label">Your V-Sync</div>
+              <div class="hero-stat-value accent" id="stat-vsync">0.76</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Best RT</div>
+              <div class="hero-stat-value" id="stat-rt">129ms</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Tier</div>
+              <div class="hero-stat-value" id="stat-tier">T10</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat-label">Sessions</div>
+              <div class="hero-stat-value" id="stat-sessions">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TACTICAL BRIDGE -->
+  <section class="section">
+    <div class="container">
+      <p class="section-title">The Tactical Bridge</p>
+      <h2 class="section-heading">From Physical Tactics to Digital Reflex</h2>
+      <div class="bridge-grid">
+        <div class="card bridge-card animate-in">
+          <div class="bridge-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+          </div>
+          <div class="bridge-phase">BREATHE</div>
+          <div class="bridge-name">360° spatial guard</div>
+          <p class="bridge-desc">Establishes absolute awareness. Measured by Position RT and spatial tracking across all 8 directions.</p>
+        </div>
+        <div class="card bridge-card animate-in animate-in-delay-1">
+          <div class="bridge-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <div class="bridge-phase">RAID</div>
+          <div class="bridge-name">Execution under pressure</div>
+          <p class="bridge-desc">Striking with absolute precision. Measured by Interval Hz and the Kinetic Arc of each response.</p>
+        </div>
+        <div class="card bridge-card animate-in animate-in-delay-2">
+          <div class="bridge-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+          </div>
+          <div class="bridge-phase">RETURN</div>
+          <div class="bridge-name">Analysis &amp; adaptation</div>
+          <p class="bridge-desc">Processing feedback to reveal blind spots. Measured by V-Sync composite and the Forbearance Index.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MUD TO MILLISECONDS -->
+  <section class="section" style="background: var(--bg-warm-alt);">
+    <div class="container">
+      <p class="section-title">Mud to Milliseconds</p>
+      <h2 class="section-heading">The same instinct, measured differently</h2>
+      <div class="card" style="overflow: hidden; padding: 0;">
+        <table class="comparison-table">
+          <tr>
+            <td class="comp-physical">Peripheral hand defense &amp; spatial anticipation on the mat</td>
+            <td class="comp-arrow">→</td>
+            <td class="comp-digital">8-directional nodes &amp; position RT heatmap</td>
+          </tr>
+          <tr>
+            <td class="comp-physical">Patience under pressure — not striking early, reading the raider</td>
+            <td class="comp-arrow">→</td>
+            <td class="comp-digital">Forbearance metric (valid vs. invalid response discrimination)</td>
+          </tr>
+          <tr>
+            <td class="comp-physical">Raid timing, burst speed, &amp; split-second pressure decisions</td>
+            <td class="comp-arrow">→</td>
+            <td class="comp-digital">Hz frequencies &amp; millisecond interval tracking</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD PREVIEW -->
+  <section class="section">
+    <div class="container">
+      <p class="section-title">Global Rankings</p>
+      <h2 class="section-heading">The Board</h2>
+      <div class="lb-container">
+        <div class="lb-header">
+          <h3>TOP 10 RAIDERS</h3>
+          <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">LIVE RANKINGS</span>
+        </div>
+        <table class="data-table" id="lb-table">
+          <thead>
+            <tr>
+              <th style="width:60px">#</th>
+              <th>Raider</th>
+              <th>V-Sync</th>
+              <th>Best RT</th>
+              <th style="width:60px"></th>
+              <th>Tier</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+        <div class="lb-your-rank">
+          <span>Your ranking: —</span>
+          <a href="online.html" class="btn btn-primary" style="padding: 8px 20px; font-size: 12px;">Join the board → PLAY ONLINE</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer-dedication">"for a dear friend — breathe, raid, return."</p>
+      <p class="footer-brand">KABADI-8D &nbsp;|&nbsp; 8-Directional Spatial Training</p>
+    </div>
+  </footer>
+
+  <script src="kb8d-core.js"></script>
+  <script>
+    // Init nav
+    KB8D.initNav('hub');
+
+    // Load stats from storage
+    const profile = KB8D.getProfile();
+    document.getElementById('stat-vsync').textContent = profile.vsync.toFixed(2);
+    document.getElementById('stat-rt').textContent = profile.bestRT + 'ms';
+    document.getElementById('stat-tier').textContent = 'T' + profile.tier;
+    document.getElementById('stat-sessions').textContent = profile.sessions || '—';
+
+    // Build leaderboard
+    const lbData = KB8D.generateLeaderboard(10);
+    const lbBody = document.getElementById('lb-body');
+    lbData.forEach((entry, i) => {
+      const rankClass = i === 0 ? 'rank-gold' : i === 1 ? 'rank-silver' : i === 2 ? 'rank-bronze' : entry.tier >= 16 ? 'rank-cyan' : '';
+      const row = document.createElement('tr');
+      row.style.animation = `fadeInUp 0.4s ${i * 0.06}s both`;
+      row.innerHTML = `
+        <td class="${rankClass}" style="font-weight:700">${entry.rank}</td>
+        <td style="font-weight:600; color: var(--navy)">${entry.handle}</td>
+        <td style="color: var(--steel); font-weight:600">${entry.vsync.toFixed(2)}</td>
+        <td>${entry.bestRT}ms</td>
+        <td style="font-size:18px">${entry.country}</td>
+        <td><span class="tier-badge ${entry.tier >= 16 ? 'elite' : ''}">T${entry.tier}</span></td>
+      `;
+      lbBody.appendChild(row);
+    });
+
+    // Hero canvas — animated 8-node ring
+    (function() {
+      const canvas = document.getElementById('hero-canvas');
+      const ctx = canvas.getContext('2d');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = 360;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+      ctx.scale(dpr, dpr);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = 130;
+      let activeNode = 0;
+      let lastSwitch = 0;
+      const switchInterval = 1800;
+      let pulsePhase = 0;
+
+      function draw(ts) {
+        ctx.clearRect(0, 0, size, size);
+
+        // Update active node
+        if (ts - lastSwitch > switchInterval) {
+          activeNode = (activeNode + 1) % 8;
+          lastSwitch = ts;
+        }
+
+        pulsePhase = (ts % 3000) / 3000;
+        const pulseAlpha = 0.3 + 0.2 * Math.sin(pulsePhase * Math.PI * 2);
+
+        // Draw subtle circle
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius + 20, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(26, 35, 64, ${pulseAlpha * 0.15})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Connection lines
+        for (let i = 0; i < 8; i++) {
+          const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+          const a2 = ((i + 1) % 8 / 8) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius);
+          ctx.lineTo(cx + Math.cos(a2) * radius, cy + Math.sin(a2) * radius);
+          ctx.strokeStyle = 'rgba(26, 35, 64, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Cross lines
+        for (let i = 0; i < 8; i++) {
+          const opp = (i + 4) % 8;
+          const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+          const a2 = (opp / 8) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius);
+          ctx.lineTo(cx + Math.cos(a2) * radius, cy + Math.sin(a2) * radius);
+          ctx.strokeStyle = 'rgba(26, 35, 64, 0.04)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Nodes
+        for (let i = 0; i < 8; i++) {
+          const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+          const nx = cx + Math.cos(angle) * radius;
+          const ny = cy + Math.sin(angle) * radius;
+          const isActive = i === activeNode;
+
+          if (isActive) {
+            // Glow
+            const glow = ctx.createRadialGradient(nx, ny, 0, nx, ny, 30);
+            glow.addColorStop(0, `rgba(192, 57, 43, ${0.4 + 0.2 * Math.sin(ts / 300)})`);
+            glow.addColorStop(1, 'rgba(192, 57, 43, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(nx - 30, ny - 30, 60, 60);
+
+            ctx.beginPath();
+            ctx.arc(nx, ny, 12, 0, Math.PI * 2);
+            ctx.fillStyle = '#c0392b';
+            ctx.fill();
+          } else {
+            // Sequence trail
+            const dist = (activeNode - i + 8) % 8;
+            const trail = dist <= 2 ? 0.6 - dist * 0.15 : 0.2;
+
+            ctx.beginPath();
+            ctx.arc(nx, ny, 8, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(41, 128, 185, ${trail})`;
+            ctx.fill();
+          }
+        }
+
+        // Center label
+        ctx.fillStyle = 'rgba(26, 35, 64, 0.25)';
+        ctx.font = '600 11px "JetBrains Mono"';
+        ctx.textAlign = 'center';
+        ctx.fillText('8D', cx, cy + 4);
+
+        requestAnimationFrame(draw);
+      }
+
+      requestAnimationFrame(draw);
+    })();
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>

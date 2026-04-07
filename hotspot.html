@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KABADI-8D | EV Hotspot</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <style>
+    /* ---- HOTSPOT LAYOUT ---- */
+    .hs-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* TOP BAR */
+    .hs-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 20px;
+      background: rgba(6,8,12,0.92);
+      border-bottom: 1px solid var(--dark-border);
+      flex-shrink: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+    }
+
+    .hs-logo {
+      font: 800 16px var(--font-display);
+      color: var(--dark-text);
+      letter-spacing: -0.5px;
+    }
+    .hs-logo span { color: var(--brick); }
+
+    .hs-room-code {
+      font: 700 22px var(--font-mono);
+      color: var(--cyan);
+      letter-spacing: 4px;
+    }
+
+    .hs-hotspot-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font: 600 12px var(--font-mono);
+      color: var(--green);
+      letter-spacing: 1px;
+    }
+
+    .hs-player-count {
+      font: 600 13px var(--font-mono);
+      color: var(--dark-text-secondary);
+    }
+
+    .hs-vsync-scores {
+      display: flex;
+      gap: 12px;
+      font: 600 12px var(--font-mono);
+      color: var(--cyan);
+    }
+
+    /* 3-COLUMN LAYOUT */
+    .hs-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .hs-left, .hs-right {
+      width: 280px;
+      flex-shrink: 0;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hs-left {
+      border-right: 1px solid var(--dark-border);
+      background: rgba(6,8,12,0.5);
+    }
+
+    .hs-right {
+      border-left: 1px solid var(--dark-border);
+      background: rgba(6,8,12,0.5);
+    }
+
+    .hs-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 0;
+    }
+
+    /* PANEL HEADERS */
+    .hs-panel-title {
+      font: 700 11px var(--font-mono);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark-text-muted);
+      margin-bottom: 8px;
+    }
+
+    /* PLAYER CARDS */
+    .player-card {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 64px;
+    }
+    .player-card:hover { border-color: rgba(255,255,255,0.15); }
+    .player-card.host { border-left: 3px solid var(--brick); }
+
+    .pc-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 16px var(--font-display);
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .pc-avatar.p1 { background: var(--brick); }
+    .pc-avatar.p2 { background: var(--steel); }
+    .pc-avatar.p3 { background: #8e44ad; }
+    .pc-avatar.p4 { background: #27ae60; }
+    .pc-avatar.p5 { background: #f39c12; }
+
+    .pc-info { flex: 1; min-width: 0; }
+
+    .pc-name {
+      font: 700 14px var(--font-display);
+      color: var(--dark-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pc-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .pc-tier {
+      font: 700 10px var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(41,128,185,0.15);
+      color: var(--steel-light);
+    }
+
+    .pc-vsync {
+      font: 600 11px var(--font-mono);
+      color: var(--cyan);
+    }
+
+    .pc-status {
+      font: 700 10px var(--font-mono);
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .pc-status.ready { background: rgba(46,204,113,0.15); color: var(--green); }
+    .pc-status.playing { background: rgba(243,156,18,0.15); color: var(--amber); animation: pulse 2s ease-in-out infinite; }
+    .pc-status.waiting { background: rgba(255,255,255,0.04); color: var(--dark-text-muted); }
+
+    .pc-host-badge {
+      font: 700 9px var(--font-mono);
+      background: var(--brick);
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: 4px;
+    }
+
+    .pc-import-btn {
+      font: 600 10px var(--font-mono);
+      color: var(--dark-text-muted);
+      padding: 4px 8px;
+      border: 1px solid var(--dark-border);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 6px;
+      display: inline-block;
+    }
+    .pc-import-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+
+    /* SESSION STATS CARD */
+    .session-stats {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .ss-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .ss-label { font: 500 11px var(--font-mono); color: var(--dark-text-muted); letter-spacing: 1px; text-transform: uppercase; }
+    .ss-value { font: 700 13px var(--font-mono); color: var(--dark-text); }
+
+    /* CENTER — CAR MAP */
+    .hs-car-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    #car-map-canvas {
+      width: 100%;
+      max-width: 480px;
+      height: 48%;
+      min-height: 180px;
+    }
+
+    #game-ring-canvas {
+      width: 100%;
+      max-width: 300px;
+      height: 48%;
+      min-height: 180px;
+    }
+
+    /* SESSION CONTROLS */
+    .hs-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hs-mode-group {
+      display: flex;
+      gap: 2px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .hs-mode-btn {
+      flex: 1;
+      padding: 10px 8px;
+      font: 700 11px var(--font-mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 6px;
+      color: var(--dark-text-muted);
+      transition: all 0.2s;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hs-mode-btn.active { background: var(--brick); color: #fff; box-shadow: 0 2px 8px rgba(192,57,43,0.3); }
+    .hs-mode-btn:hover:not(.active) { color: var(--dark-text-secondary); }
+
+    .hs-tier-slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hs-tier-slider label {
+      font: 600 11px var(--font-mono);
+      color: var(--dark-text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      min-width: 40px;
+    }
+    .hs-tier-slider input { flex: 1; }
+    .hs-tier-val {
+      font: 700 14px var(--font-mono);
+      color: var(--cyan);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    .hs-start-btn {
+      width: 100%;
+      padding: 16px;
+      font: 800 14px var(--font-display);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: var(--brick);
+      color: #fff;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.25s;
+      min-height: 60px;
+    }
+    .hs-start-btn:hover { background: var(--brick-light); box-shadow: 0 4px 20px rgba(192,57,43,0.4); transform: translateY(-1px); }
+    .hs-start-btn.running { background: var(--amber); }
+
+    .hs-stop-btn {
+      font: 600 10px var(--font-mono);
+      color: var(--dark-text-muted);
+      padding: 8px;
+      border: 1px solid var(--dark-border);
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+    .hs-stop-btn:hover { color: #ff1744; border-color: #ff1744; }
+
+    .hs-hearapy-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hs-hearapy-toggle.active { border-color: var(--amber); background: rgba(243,156,18,0.08); }
+    .hs-hearapy-toggle .ht-label { font: 600 11px var(--font-mono); color: var(--dark-text-secondary); letter-spacing: 1px; text-transform: uppercase; flex: 1; }
+    .hs-hearapy-toggle .ht-freq { font: 500 10px var(--font-mono); color: var(--amber); }
+
+    /* LEADERBOARD */
+    .lb-entry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    .lb-entry:hover { background: rgba(255,255,255,0.03); }
+    .lb-rank { font: 800 16px var(--font-display); min-width: 24px; text-align: center; }
+    .lb-rank.r1 { color: var(--gold); }
+    .lb-rank.r2 { color: var(--silver); }
+    .lb-rank.r3 { color: var(--bronze); }
+    .lb-rank.r4 { color: var(--dark-text-muted); }
+    .lb-info { flex: 1; }
+    .lb-name { font: 600 13px var(--font-display); color: var(--dark-text); }
+    .lb-score { font: 700 14px var(--font-mono); color: var(--cyan); }
+    .lb-delta { font: 600 11px var(--font-mono); }
+    .lb-delta.up { color: var(--green); }
+    .lb-delta.down { color: #ff1744; }
+
+    /* BRACKET (Tournament) */
+    .bracket-area {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      padding: 14px;
+      display: none;
+    }
+    .bracket-area.visible { display: block; }
+    .bracket-match {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--dark-border);
+    }
+    .bracket-match:last-child { border-bottom: none; }
+    .bm-player { font: 600 12px var(--font-mono); color: var(--dark-text-secondary); flex: 1; }
+    .bm-player.winner { color: var(--green); }
+    .bm-vs { font: 700 10px var(--font-mono); color: var(--dark-text-muted); }
+    .bm-score { font: 700 11px var(--font-mono); color: var(--cyan); }
+
+    /* MOBILE/PORTRAIT WARNING */
+    @media (orientation: portrait) and (max-width: 899px) {
+      .hs-body { flex-direction: column; }
+      .hs-left, .hs-right { width: 100%; flex-shrink: 0; border: none; border-bottom: 1px solid var(--dark-border); }
+      .hs-left { max-height: 200px; }
+      .hs-right { max-height: 300px; }
+    }
+
+    @media (min-width: 900px) and (orientation: landscape) {
+      .hs-left, .hs-right { width: 280px; }
+    }
+
+    /* NAV OVERRIDE — compact for hotspot */
+    .nav { display: none !important; }
+  </style>
+</head>
+<body class="dark-mode">
+  <!-- TOP BAR -->
+  <div class="hs-wrap">
+    <div class="hs-topbar">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <a href="index.html" class="hs-logo">K<span>8</span>D HOTSPOT</a>
+        <div class="hs-hotspot-status"><span class="pulse-dot"></span> HOTSPOT ACTIVE</div>
+      </div>
+      <div class="hs-room-code" id="room-code">KBDI-0000</div>
+      <div style="display:flex;align-items:center;gap:20px;">
+        <div class="hs-player-count" id="player-count">3/5 RAIDERS</div>
+        <div class="hs-vsync-scores" id="vsync-scores"></div>
+      </div>
+    </div>
+
+    <!-- 3 COLUMNS -->
+    <div class="hs-body">
+      <!-- LEFT — Roster -->
+      <div class="hs-left">
+        <div class="hs-panel-title">PLAYER ROSTER</div>
+        <div id="roster"></div>
+        <div class="session-stats" id="session-stats">
+          <div class="hs-panel-title" style="margin-bottom:8px;">SESSION</div>
+          <div class="ss-row"><span class="ss-label">Trials</span><span class="ss-value" id="ss-trials">0</span></div>
+          <div class="ss-row"><span class="ss-label">Elapsed</span><span class="ss-value" id="ss-elapsed">00:00</span></div>
+          <div class="ss-row"><span class="ss-label">Avg RT</span><span class="ss-value" id="ss-avgrt">—</span></div>
+        </div>
+      </div>
+
+      <!-- CENTER — Car + Game -->
+      <div class="hs-center">
+        <div class="hs-car-area">
+          <canvas id="car-map-canvas"></canvas>
+          <canvas id="game-ring-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- RIGHT — Controls + Leaderboard -->
+      <div class="hs-right">
+        <div class="hs-panel-title">SESSION CONTROLS</div>
+        <div class="hs-controls">
+          <div class="hs-mode-group">
+            <div class="hs-mode-btn active" data-mode="solo">SOLO</div>
+            <div class="hs-mode-btn" data-mode="tournament">TOURNEY</div>
+            <div class="hs-mode-btn" data-mode="teamraid">TEAM</div>
+          </div>
+          <div class="hs-tier-slider">
+            <label>TIER</label>
+            <input type="range" id="tier-slider" min="1" max="20" value="10">
+            <span class="hs-tier-val" id="tier-val">T10</span>
+          </div>
+          <button class="hs-start-btn" id="start-btn">START SESSION</button>
+          <button class="hs-stop-btn" id="stop-btn">EMERGENCY STOP</button>
+          <div class="hs-hearapy-toggle" id="hearapy-toggle">
+            <span class="ht-label">HEARAPY</span>
+            <span class="ht-freq">100Hz</span>
+          </div>
+        </div>
+
+        <div class="hs-panel-title" style="margin-top:16px;">LEADERBOARD</div>
+        <div id="leaderboard"></div>
+
+        <div class="bracket-area" id="bracket-area">
+          <div class="hs-panel-title">TOURNAMENT BRACKET</div>
+          <div id="bracket-matches"></div>
+        </div>
+
+        <div style="margin-top:auto; padding-top:12px;">
+          <a href="index.html" style="font:600 11px var(--font-mono);color:var(--dark-text-muted);letter-spacing:1px;">← BACK TO HUB</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="kb8d-core.js"></script>
+  <script type="module">
+    import { pickPosition, pickCueType, pickInterval, computeVSync, initAudio, playPositionTone, playHitSound, playMissSound, playLevelUpSound, TIER_XP, POSITION_TONES, INTERVALS, UNLOCK_TIERS } from './kb8d-engine.js';
+
+    // ── ROOM CODE ──
+    const roomCode = KB8D.generateRoomCode();
+    document.getElementById('room-code').textContent = 'KBDI-' + roomCode;
+
+    // ── SIMULATED PLAYERS ──
+    const players = [
+      { id: 1, name: KB8D.getProfile().username, tier: KB8D.getProfile().tier, vsync: KB8D.getProfile().vsync, status: 'ready', host: true, hits: 0, misses: 0, streak: 0, rts: [], score: 0 },
+      { id: 2, name: 'neuro_flash', tier: 12, vsync: 0.81, status: 'ready', host: false, hits: 0, misses: 0, streak: 0, rts: [], score: 0 },
+      { id: 3, name: 'synapse_8', tier: 8, vsync: 0.64, status: 'waiting', host: false, hits: 0, misses: 0, streak: 0, rts: [], score: 0 },
+    ];
+
+    let sessionMode = 'solo';
+    let currentTier = 10;
+    let sessionRunning = false;
+    let sessionTrials = 0;
+    let sessionStart = 0;
+    let sessionTimer = null;
+    let trialTimeout = null;
+    let activeSpeaker = -1;
+    let activeSpeakerTime = 0;
+    let hearapyActive = false;
+
+    // Game state per player (host)
+    let hostState = {
+      hits: 0, misses: 0, streak: 0, bestStreak: 0,
+      reactionTimes: [], validRTs: [], invalidRTs: [],
+      ladderIdx: 0, consecutiveHits: 0, consecutiveMisses: 0,
+      motif: [2, 5, 1, 6], motifIndex: 0,
+      biasPositions: [0, 2, 5],
+      currentTarget: -1, isTrialActive: false,
+      trialStartTime: 0
+    };
+
+    // ── SPEAKER MAP ──
+    // Position index → EV speaker mapping
+    const SPEAKER_MAP = {
+      0: { label: 'FL Tweeter', color: '#00d4aa', x: 0.3, y: 0.22 },
+      1: { label: 'FR Tweeter', color: '#00d4aa', x: 0.7, y: 0.22 },
+      2: { label: 'FR Door', color: '#00d4aa', x: 0.88, y: 0.35 },
+      3: { label: 'Center Dash', color: '#f39c12', x: 0.5, y: 0.18 },
+      4: { label: 'RR Door', color: '#2ecc71', x: 0.88, y: 0.7 },
+      5: { label: 'Subwoofer', color: '#e67e22', x: 0.5, y: 0.88 },
+      6: { label: 'RL Door', color: '#2ecc71', x: 0.12, y: 0.7 },
+      7: { label: 'FL Door', color: '#00d4aa', x: 0.12, y: 0.35 },
+    };
+
+    const EV_SPEAKERS = [
+      { label: 'FL Tweeter',  color: '#00d4aa', x: 0.3,  y: 0.22 },
+      { label: 'FR Tweeter',  color: '#00d4aa', x: 0.7,  y: 0.22 },
+      { label: 'FL Door',     color: '#00d4aa', x: 0.12, y: 0.38 },
+      { label: 'FR Door',     color: '#00d4aa', x: 0.88, y: 0.38 },
+      { label: 'RL Door',     color: '#2ecc71', x: 0.12, y: 0.68 },
+      { label: 'RR Door',     color: '#2ecc71', x: 0.88, y: 0.68 },
+      { label: 'Center Dash', color: '#f39c12', x: 0.5,  y: 0.15 },
+      { label: 'Subwoofer',   color: '#e67e22', x: 0.5,  y: 0.9  },
+    ];
+
+    // Pos → speaker index map
+    const POS_TO_SPEAKER = [0, 1, 3, 7, 5, 4, 2, 6]; // position 0→FL tweeter, 1→FR tweeter, etc.
+
+    // ── RENDER ROSTER ──
+    function renderRoster() {
+      const roster = document.getElementById('roster');
+      roster.innerHTML = players.map((p, i) => `
+        <div class="player-card ${p.host ? 'host' : ''}" onclick="toggleStatus(${i})">
+          <div class="pc-avatar p${p.id}">${p.name[0].toUpperCase()}</div>
+          <div class="pc-info">
+            <div class="pc-name">${p.name}${p.host ? '<span class="pc-host-badge">HOST</span>' : ''}</div>
+            <div class="pc-meta">
+              <span class="pc-tier">T${p.tier}</span>
+              <span class="pc-vsync">${p.vsync.toFixed(2)}</span>
+            </div>
+            ${!p.host ? '<span class="pc-import-btn">Import Passport</span>' : ''}
+          </div>
+          <span class="pc-status ${p.status}">${p.status.toUpperCase()}</span>
+        </div>
+      `).join('');
+    }
+
+    window.toggleStatus = function(idx) {
+      const p = players[idx];
+      if (sessionRunning) return;
+      if (p.status === 'ready') p.status = 'waiting';
+      else p.status = 'ready';
+      renderRoster();
+    };
+
+    // ── RENDER V-SYNC SCORES ──
+    function renderVSyncScores() {
+      document.getElementById('vsync-scores').innerHTML = players.map(p =>
+        `<span>${p.name.slice(0,6)}: ${p.vsync.toFixed(2)}</span>`
+      ).join('');
+    }
+
+    // ── RENDER LEADERBOARD ──
+    function renderLeaderboard() {
+      const sorted = [...players].sort((a, b) => b.vsync - a.vsync);
+      document.getElementById('leaderboard').innerHTML = sorted.map((p, i) => {
+        const delta = sessionRunning ? (Math.random() - 0.5) * 0.06 : 0;
+        const deltaStr = delta > 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2);
+        return `<div class="lb-entry">
+          <span class="lb-rank r${i + 1}">${i + 1}</span>
+          <div class="lb-info"><div class="lb-name">${p.name}</div></div>
+          <span class="lb-score">${p.vsync.toFixed(2)}</span>
+          ${sessionRunning ? `<span class="lb-delta ${delta > 0 ? 'up' : 'down'}">${deltaStr}</span>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    // ── CAR MAP CANVAS ──
+    const carCanvas = document.getElementById('car-map-canvas');
+    const carCtx = carCanvas.getContext('2d');
+
+    function resizeCarCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = carCanvas.getBoundingClientRect();
+      carCanvas.width = rect.width * dpr;
+      carCanvas.height = rect.height * dpr;
+      carCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawCarMap(timestamp) {
+      const rect = carCanvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      carCtx.clearRect(0, 0, w, h);
+
+      // Car outline
+      const cx = w * 0.5, cy = h * 0.5;
+      const cw = Math.min(w * 0.85, 420), ch = Math.min(h * 0.85, 230);
+      const x0 = cx - cw/2, y0 = cy - ch/2;
+
+      carCtx.beginPath();
+      carCtx.roundRect(x0, y0, cw, ch, 18);
+      carCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+      carCtx.lineWidth = 2;
+      carCtx.stroke();
+
+      // Windshield hint
+      carCtx.beginPath();
+      carCtx.moveTo(x0 + cw * 0.2, y0);
+      carCtx.quadraticCurveTo(cx, y0 - 12, x0 + cw * 0.8, y0);
+      carCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+      carCtx.lineWidth = 1;
+      carCtx.stroke();
+
+      // Seats (4)
+      const seatW = cw * 0.15, seatH = ch * 0.18;
+      const seats = [
+        { x: x0 + cw * 0.25 - seatW/2, y: y0 + ch * 0.3 - seatH/2, label: 'DRV' },
+        { x: x0 + cw * 0.75 - seatW/2, y: y0 + ch * 0.3 - seatH/2, label: 'PAS' },
+        { x: x0 + cw * 0.25 - seatW/2, y: y0 + ch * 0.7 - seatH/2, label: 'RL' },
+        { x: x0 + cw * 0.75 - seatW/2, y: y0 + ch * 0.7 - seatH/2, label: 'RR' },
+      ];
+      seats.forEach(s => {
+        carCtx.beginPath();
+        carCtx.roundRect(s.x, s.y, seatW, seatH, 6);
+        carCtx.fillStyle = 'rgba(255,255,255,0.04)';
+        carCtx.fill();
+        carCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+        carCtx.lineWidth = 1;
+        carCtx.stroke();
+      });
+
+      // Driver position dot
+      const drvX = x0 + cw * 0.25, drvY = y0 + ch * 0.3;
+      carCtx.beginPath();
+      carCtx.arc(drvX, drvY, 6, 0, Math.PI * 2);
+      carCtx.fillStyle = var_brick;
+      carCtx.fill();
+      // Direction arrow
+      carCtx.beginPath();
+      carCtx.moveTo(drvX, drvY - 12);
+      carCtx.lineTo(drvX - 4, drvY - 6);
+      carCtx.lineTo(drvX + 4, drvY - 6);
+      carCtx.closePath();
+      carCtx.fillStyle = var_brick;
+      carCtx.fill();
+
+      // Speakers
+      const now = timestamp || 0;
+      EV_SPEAKERS.forEach((sp, i) => {
+        const sx = x0 + sp.x * cw;
+        const sy = y0 + sp.y * ch;
+        const isActive = POS_TO_SPEAKER.indexOf(i) === activeSpeaker && (now - activeSpeakerTime < 400);
+        const pulseScale = isActive ? 1.0 + Math.sin((now - activeSpeakerTime) / 80) * 0.4 : 0;
+        const baseR = 8;
+        const r = baseR + pulseScale * 6;
+
+        // Connection line from driver
+        if (isActive) {
+          carCtx.beginPath();
+          carCtx.moveTo(drvX, drvY);
+          carCtx.lineTo(sx, sy);
+          carCtx.strokeStyle = sp.color + '60';
+          carCtx.lineWidth = 1.5;
+          carCtx.setLineDash([4, 4]);
+          carCtx.stroke();
+          carCtx.setLineDash([]);
+        }
+
+        // Glow
+        if (isActive) {
+          carCtx.beginPath();
+          carCtx.arc(sx, sy, r + 8, 0, Math.PI * 2);
+          carCtx.fillStyle = sp.color + '20';
+          carCtx.fill();
+        }
+
+        // Speaker dot
+        carCtx.beginPath();
+        carCtx.arc(sx, sy, r, 0, Math.PI * 2);
+        carCtx.fillStyle = isActive ? sp.color : sp.color + '40';
+        carCtx.fill();
+
+        if (isActive) {
+          carCtx.shadowColor = sp.color;
+          carCtx.shadowBlur = 15;
+          carCtx.beginPath();
+          carCtx.arc(sx, sy, r, 0, Math.PI * 2);
+          carCtx.fill();
+          carCtx.shadowBlur = 0;
+        }
+
+        // Label
+        carCtx.font = '500 8px "JetBrains Mono"';
+        carCtx.fillStyle = isActive ? sp.color : 'rgba(255,255,255,0.25)';
+        carCtx.textAlign = 'center';
+        carCtx.fillText(sp.label, sx, sy + r + 12);
+      });
+    }
+
+    const var_brick = '#c0392b';
+
+    // ── GAME RING CANVAS ──
+    const ringCanvas = document.getElementById('game-ring-canvas');
+    const ringCtx = ringCanvas.getContext('2d');
+
+    function resizeRingCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = ringCanvas.getBoundingClientRect();
+      ringCanvas.width = rect.width * dpr;
+      ringCanvas.height = rect.height * dpr;
+      ringCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawGameRing(timestamp) {
+      const rect = ringCanvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      const cx = w / 2, cy = h / 2;
+      const radius = Math.min(w, h) * 0.38;
+      ringCtx.clearRect(0, 0, w, h);
+
+      if (!sessionRunning) {
+        ringCtx.font = '500 13px "JetBrains Mono"';
+        ringCtx.fillStyle = 'rgba(255,255,255,0.15)';
+        ringCtx.textAlign = 'center';
+        ringCtx.fillText('START SESSION TO ACTIVATE', cx, cy);
+        // Draw inactive ring
+        KB8D.drawRing(ringCtx, cx, cy, radius, { baseColor: 'rgba(41,128,185,0.2)', lineColor: 'rgba(255,255,255,0.04)' });
+        return;
+      }
+
+      // Active ring
+      KB8D.drawRing(ringCtx, cx, cy, radius, {
+        activeNode: hostState.currentTarget,
+        nodeRadius: 14,
+        baseColor: '#2980b9',
+        activeColor: '#c0392b',
+        lineColor: 'rgba(255,255,255,0.06)',
+        labels: true,
+      });
+
+      // Center tempo pulse
+      const interval = INTERVALS[Math.min(hostState.ladderIdx, INTERVALS.length - 1)];
+      const phase = (timestamp % interval) / interval;
+      const pr = 5 + Math.sin(phase * Math.PI * 2) * 2;
+      ringCtx.beginPath();
+      ringCtx.arc(cx, cy, pr, 0, Math.PI * 2);
+      ringCtx.fillStyle = 'rgba(0,212,170,0.3)';
+      ringCtx.fill();
+    }
+
+    // ── SESSION LOGIC ──
+    function startSession() {
+      if (sessionRunning) {
+        stopSession();
+        return;
+      }
+      initAudio();
+      sessionRunning = true;
+      sessionTrials = 0;
+      sessionStart = performance.now();
+      hostState.hits = 0;
+      hostState.misses = 0;
+      hostState.streak = 0;
+      hostState.bestStreak = 0;
+      hostState.reactionTimes = [];
+      hostState.validRTs = [];
+      hostState.invalidRTs = [];
+      hostState.ladderIdx = 0;
+      hostState.consecutiveHits = 0;
+      hostState.consecutiveMisses = 0;
+      hostState.currentTarget = -1;
+      hostState.isTrialActive = false;
+
+      players.forEach(p => { p.status = 'playing'; p.hits = 0; p.misses = 0; });
+      renderRoster();
+
+      document.getElementById('start-btn').textContent = 'STOP SESSION';
+      document.getElementById('start-btn').classList.add('running');
+
+      // Start timer
+      sessionTimer = setInterval(updateSessionStats, 500);
+
+      // Auto-stop after 2 min
+      setTimeout(() => { if (sessionRunning) stopSession(); }, 120000);
+
+      // First trial
+      setTimeout(nextTrial, 1000);
+    }
+
+    function stopSession() {
+      sessionRunning = false;
+      clearTimeout(trialTimeout);
+      clearInterval(sessionTimer);
+      hostState.currentTarget = -1;
+      hostState.isTrialActive = false;
+      activeSpeaker = -1;
+
+      // Compute final V-Sync
+      const vs = computeVSync(hostState);
+      players[0].vsync = vs.total || players[0].vsync;
+
+      // Simulate AI player results
+      players.slice(1).forEach(p => {
+        p.vsync = +(p.vsync + (Math.random() - 0.4) * 0.05).toFixed(2);
+        p.status = 'ready';
+      });
+      players[0].status = 'ready';
+
+      renderRoster();
+      renderLeaderboard();
+      renderVSyncScores();
+      document.getElementById('start-btn').textContent = 'START SESSION';
+      document.getElementById('start-btn').classList.remove('running');
+    }
+
+    function nextTrial() {
+      if (!sessionRunning) return;
+      if (sessionTrials >= 60) { stopSession(); return; }
+
+      const { pos, isMotif, motifIndex: mi } = pickPosition(currentTier, hostState.motif, hostState.motifIndex, hostState.biasPositions);
+      hostState.motifIndex = mi;
+      hostState.currentTarget = pos;
+      hostState.isTrialActive = true;
+      hostState.trialStartTime = performance.now();
+      sessionTrials++;
+
+      // Map to speaker
+      activeSpeaker = pos;
+      activeSpeakerTime = performance.now();
+
+      // Play sound
+      playPositionTone(pos, 0.3);
+
+      // Simulate AI players responding
+      simulateAIResponses(pos);
+
+      // Miss timeout
+      const interval = INTERVALS[Math.min(hostState.ladderIdx, INTERVALS.length - 1)];
+      const missTimeout = Math.max(interval * 1.5, 800);
+      trialTimeout = setTimeout(() => {
+        if (hostState.isTrialActive) {
+          hostState.misses++;
+          hostState.streak = 0;
+          hostState.consecutiveHits = 0;
+          hostState.consecutiveMisses++;
+          hostState.isTrialActive = false;
+          playMissSound();
+          scheduleNext();
+        }
+      }, missTimeout);
+    }
+
+    function scheduleNext() {
+      const interval = pickInterval(hostState.ladderIdx);
+      trialTimeout = setTimeout(nextTrial, interval);
+    }
+
+    function simulateAIResponses(pos) {
+      players.slice(1).forEach(p => {
+        const rt = 200 + Math.random() * 400;
+        const hit = Math.random() < (0.7 + p.tier * 0.015);
+        setTimeout(() => {
+          if (hit) { p.hits++; p.streak++; }
+          else { p.misses++; p.streak = 0; }
+        }, rt);
+      });
+    }
+
+    // Handle tap on game ring
+    ringCanvas.addEventListener('click', (e) => {
+      if (!sessionRunning || !hostState.isTrialActive) return;
+
+      const rt = performance.now() - hostState.trialStartTime;
+      if (rt < 50) return;
+
+      clearTimeout(trialTimeout);
+      hostState.isTrialActive = false;
+      hostState.hits++;
+      hostState.streak++;
+      hostState.consecutiveHits++;
+      hostState.consecutiveMisses = 0;
+      if (hostState.streak > hostState.bestStreak) hostState.bestStreak = hostState.streak;
+      hostState.reactionTimes.push(rt);
+      hostState.validRTs.push(rt);
+
+      playHitSound();
+
+      // Speed ladder
+      if (hostState.consecutiveHits >= 10) {
+        hostState.consecutiveHits = 0;
+        if (hostState.ladderIdx < INTERVALS.length - 1) hostState.ladderIdx++;
+      }
+
+      scheduleNext();
+    });
+
+    function updateSessionStats() {
+      if (!sessionRunning) return;
+      const elapsed = Math.floor((performance.now() - sessionStart) / 1000);
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      document.getElementById('ss-trials').textContent = sessionTrials;
+      document.getElementById('ss-elapsed').textContent = `${mins}:${secs}`;
+      const avg = hostState.reactionTimes.length > 0
+        ? Math.round(hostState.reactionTimes.reduce((a,b)=>a+b,0) / hostState.reactionTimes.length)
+        : '—';
+      document.getElementById('ss-avgrt').textContent = typeof avg === 'number' ? avg + 'ms' : avg;
+
+      renderLeaderboard();
+    }
+
+    // ── CONTROLS ──
+    document.querySelectorAll('.hs-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.hs-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sessionMode = btn.dataset.mode;
+        document.getElementById('bracket-area').classList.toggle('visible', sessionMode === 'tournament' && players.length >= 4);
+      });
+    });
+
+    document.getElementById('tier-slider').addEventListener('input', (e) => {
+      currentTier = parseInt(e.target.value);
+      document.getElementById('tier-val').textContent = 'T' + currentTier;
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startSession);
+    document.getElementById('stop-btn').addEventListener('click', () => { if (sessionRunning) stopSession(); });
+
+    document.getElementById('hearapy-toggle').addEventListener('click', () => {
+      hearapyActive = !hearapyActive;
+      document.getElementById('hearapy-toggle').classList.toggle('active', hearapyActive);
+    });
+
+    // ── ANIMATION LOOP ──
+    function animate(timestamp) {
+      drawCarMap(timestamp);
+      drawGameRing(timestamp);
+      requestAnimationFrame(animate);
+    }
+
+    // ── INIT ──
+    function init() {
+      resizeCarCanvas();
+      resizeRingCanvas();
+      renderRoster();
+      renderVSyncScores();
+      renderLeaderboard();
+      document.getElementById('player-count').textContent = `${players.length}/5 RAIDERS`;
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('resize', () => { resizeCarCanvas(); resizeRingCanvas(); });
+    init();
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>

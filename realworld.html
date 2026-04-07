@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KABADI-8D | Real World</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <style>
+    .rw-layout {
+      padding-top: calc(var(--nav-height) + var(--space-6));
+      padding-bottom: var(--space-16);
+      min-height: 100vh;
+    }
+
+    /* Section Tabs */
+    .rw-tabs {
+      display: flex;
+      gap: 2px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      padding: 3px;
+      border: 1px solid var(--dark-border);
+      margin-bottom: var(--space-6);
+    }
+
+    .rw-tab {
+      flex: 1;
+      padding: var(--space-3);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 8px;
+      color: var(--dark-text-muted);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .rw-tab:hover { color: var(--dark-text-secondary); }
+    .rw-tab.active { background: var(--brick); color: #fff; box-shadow: 0 2px 12px rgba(192,57,43,0.4); }
+
+    .rw-section { display: none; }
+    .rw-section.active { display: block; }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-5);
+    }
+
+    .form-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* V-Sync Impact Calculator */
+    .impact-panel {
+      background: var(--bg-dark-surface);
+      border: 1px solid rgba(0,212,170,0.2);
+      border-radius: 12px;
+      padding: var(--space-6);
+      margin-top: var(--space-6);
+    }
+
+    .impact-dims {
+      display: flex;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+      margin-top: var(--space-4);
+    }
+
+    .impact-dim {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .impact-dim .dim-label {
+      font-weight: 700;
+      color: var(--dark-text-secondary);
+      min-width: 24px;
+    }
+
+    .impact-dim .dim-boost {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .impact-total {
+      margin-top: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--dark-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .impact-total .label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--dark-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .impact-total .value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* Drill Cards */
+    .drills-grid {
+      display: grid;
+      gap: var(--space-6);
+    }
+
+    .drill-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--space-6);
+      padding: var(--space-8);
+    }
+
+    .drill-number {
+      font-family: var(--font-mono);
+      font-size: 48px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.06);
+      line-height: 1;
+    }
+
+    .drill-content h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: var(--space-2);
+    }
+
+    .drill-physical {
+      font-size: 14px;
+      color: var(--dark-text-secondary);
+      line-height: 1.7;
+      margin-bottom: var(--space-3);
+    }
+
+    .drill-digital {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--steel-light);
+      padding: var(--space-3) var(--space-4);
+      background: rgba(41,128,185,0.08);
+      border-radius: 6px;
+      border-left: 3px solid var(--steel);
+      margin-bottom: var(--space-4);
+    }
+
+    .drill-instruction {
+      font-style: italic;
+      font-size: 13px;
+      color: var(--dark-text-muted);
+      line-height: 1.6;
+    }
+
+    /* Drill Timer */
+    .drill-timer {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      margin-top: var(--space-4);
+    }
+
+    .drill-timer .timer-display {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--dark-text);
+      min-width: 80px;
+    }
+
+    /* Match History */
+    .history-empty {
+      text-align: center;
+      padding: var(--space-12);
+      color: var(--dark-text-muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .split-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: var(--space-3);
+    }
+
+    .split-bar .physical {
+      background: var(--brick);
+    }
+
+    .split-bar .digital {
+      background: var(--steel);
+    }
+
+    .split-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-top: var(--space-2);
+    }
+
+    .split-labels .physical-label { color: var(--brick-light); }
+    .split-labels .digital-label { color: var(--steel-light); }
+
+    /* Light/dark hybrid for this page */
+    .rw-light-section {
+      background: var(--bg-warm);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: var(--space-8);
+      margin-bottom: var(--space-6);
+    }
+
+    .rw-light-section .form-label { color: var(--text-secondary); }
+    .rw-light-section .form-input,
+    .rw-light-section .form-select,
+    .rw-light-section .form-textarea {
+      background: #fff;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .drill-card {
+        grid-template-columns: 1fr;
+      }
+      .drill-number { font-size: 32px; }
+      .impact-dims { gap: var(--space-2); }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav id="main-nav" class="nav"></nav>
+
+  <div class="container rw-layout">
+    <!-- Tabs -->
+    <div class="rw-tabs">
+      <div class="rw-tab active" data-tab="logger">Match Logger</div>
+      <div class="rw-tab" data-tab="drills">Training Drills</div>
+      <div class="rw-tab" data-tab="history">Match History</div>
+    </div>
+
+    <!-- ============== MATCH LOGGER ============== -->
+    <div id="logger-section" class="rw-section active">
+      <div class="rw-light-section">
+        <div style="margin-bottom: 24px;">
+          <p class="section-title" style="color: var(--brick);">Physical Match Logger</p>
+          <h2 style="font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: var(--navy);">Log Your Match</h2>
+        </div>
+
+        <div class="form-grid">
+          <!-- Role -->
+          <div class="form-group">
+            <label class="form-label">Your Role</label>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-role="raider" id="role-raider">RAIDER</button>
+              <button class="toggle-btn" data-role="defender" id="role-defender">DEFENDER</button>
+              <button class="toggle-btn" data-role="both" id="role-both">BOTH</button>
+            </div>
+          </div>
+
+          <!-- Duration -->
+          <div class="form-group">
+            <label class="form-label">Match Duration: <span id="duration-val">20</span> min</label>
+            <input type="range" min="5" max="40" value="20" id="duration-slider">
+          </div>
+
+          <!-- Successful Raids -->
+          <div class="form-group">
+            <label class="form-label">Successful Raids</label>
+            <input type="number" class="form-input" min="0" max="99" value="0" id="raids-success">
+          </div>
+
+          <!-- Failed Raids -->
+          <div class="form-group">
+            <label class="form-label">Failed Raids</label>
+            <input type="number" class="form-input" min="0" max="99" value="0" id="raids-fail">
+          </div>
+
+          <!-- Blocks Made -->
+          <div class="form-group">
+            <label class="form-label">Blocks Made (as Defender)</label>
+            <input type="number" class="form-input" min="0" max="99" value="0" id="blocks-made">
+          </div>
+
+          <!-- Opponent Tier -->
+          <div class="form-group">
+            <label class="form-label">Opponent Tier</label>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-opp="casual" id="opp-casual">CASUAL</button>
+              <button class="toggle-btn" data-opp="club" id="opp-club">CLUB</button>
+              <button class="toggle-btn" data-opp="competitive" id="opp-competitive">COMP</button>
+              <button class="toggle-btn" data-opp="elite" id="opp-elite">ELITE</button>
+            </div>
+          </div>
+
+          <!-- Field Conditions -->
+          <div class="form-group full-width">
+            <label class="form-label">Field Conditions</label>
+            <div class="toggle-group">
+              <button class="toggle-btn active" data-field="indoor" id="field-indoor">INDOOR</button>
+              <button class="toggle-btn" data-field="clay" id="field-clay">OUTDOOR CLAY</button>
+              <button class="toggle-btn" data-field="grass" id="field-grass">OUTDOOR GRASS</button>
+              <button class="toggle-btn" data-field="turf" id="field-turf">TURF</button>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="form-group full-width">
+            <label class="form-label">Notes (optional)</label>
+            <textarea class="form-textarea" placeholder="How did it feel? Mention breath, patience, strategy..." id="match-notes"></textarea>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%; padding: 16px; font-size: 14px; margin-top: 8px;" id="log-match-btn">LOG MATCH</button>
+      </div>
+
+      <!-- V-Sync Impact Calculator -->
+      <div class="impact-panel" id="impact-panel">
+        <div class="data-label" style="color: var(--cyan); margin-bottom: 4px;">V-Sync Impact Calculator</div>
+        <p style="font-size: 13px; color: var(--dark-text-secondary); margin-bottom: 8px;">Your match will contribute:</p>
+        <div class="impact-dims">
+          <div class="impact-dim"><span class="dim-label">CM</span> <span class="dim-boost" id="boost-cm">+0.00</span></div>
+          <div class="impact-dim"><span class="dim-label">LR</span> <span class="dim-boost" id="boost-lr">+0.00</span></div>
+          <div class="impact-dim"><span class="dim-label">SS</span> <span class="dim-boost" id="boost-ss">+0.00</span></div>
+          <div class="impact-dim"><span class="dim-label">VL</span> <span class="dim-boost" id="boost-vl">+0.00</span></div>
+          <div class="impact-dim"><span class="dim-label">SE</span> <span class="dim-boost" id="boost-se">+0.00</span></div>
+        </div>
+        <div class="impact-total">
+          <span class="label">Estimated V-Sync Impact</span>
+          <span class="value" id="impact-total">+0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== TRAINING DRILLS ============== -->
+    <div id="drills-section" class="rw-section">
+      <div class="drills-grid">
+        <!-- Drill 1 -->
+        <div class="game-panel drill-card">
+          <div class="drill-number">01</div>
+          <div class="drill-content">
+            <h3>THE BREATH COUNT</h3>
+            <p class="drill-physical">Hold your starting stance for 30 seconds. Count your breath cycles. This is your raid interval — the rhythm your body naturally settles into under stillness.</p>
+            <div class="drill-digital">Digital translation: Trains the PREDICT mode anticipatory window. Your breath interval becomes your internal metronome for timing attacks.</div>
+            <p class="drill-instruction">"Hold your starting stance for 30 seconds. Count your breath cycles. This is your raid interval."</p>
+            <div class="drill-timer">
+              <button class="btn btn-outline" id="drill1-btn">START 30s</button>
+              <div class="timer-display" id="drill1-timer">30</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drill 2 -->
+        <div class="game-panel drill-card">
+          <div class="drill-number">02</div>
+          <div class="drill-content">
+            <h3>PERIPHERAL SWEEP</h3>
+            <p class="drill-physical">Stand in center of a room, eyes forward. A partner moves in your peripheral vision — react by pointing without turning your head. Train spatial awareness without central focus.</p>
+            <div class="drill-digital">Digital translation: Trains SS dimension — spatial separation without central focus. The 8 nodes in Kabadi-8D demand the same peripheral awareness.</div>
+            <p class="drill-instruction">"This is the physical version of the 8-node ring. Your peripheral vision IS your spatial separation score."</p>
+            <div class="drill-timer">
+              <button class="btn btn-outline" id="drill2-btn">START 2:00</button>
+              <div class="timer-display" id="drill2-timer">2:00</div>
+              <div id="drill2-beep" style="font-family: var(--font-mono); font-size: 12px; color: var(--brick-light); display: none;">REACT!</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drill 3 -->
+        <div class="game-panel drill-card">
+          <div class="drill-number">03</div>
+          <div class="drill-content">
+            <h3>COMMIT / FORBEAR</h3>
+            <p class="drill-physical">A partner holds up their hand to one side. You must tap it ONLY when they drop their elbow — not when they raise their hand. The hand-raise is the distractor. The elbow-drop is the valid signal.</p>
+            <div class="drill-digital">Digital translation: Direct physical equivalent of the Forbearance metric. Don't strike early. Valid vs. invalid discrimination in real-time.</div>
+            <p class="drill-instruction">"This is the physical version of ignoring the distractor. Don't strike early. The patience you build here directly feeds your SE dimension."</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== MATCH HISTORY ============== -->
+    <div id="history-section" class="rw-section">
+      <div class="game-panel" style="margin-bottom: 24px;">
+        <div class="data-label" style="margin-bottom: 12px;">Physical vs. Digital Training Split</div>
+        <div class="split-bar">
+          <div class="physical" id="split-physical" style="width: 35%;"></div>
+          <div class="digital" id="split-digital" style="width: 65%;"></div>
+        </div>
+        <div class="split-labels">
+          <span class="physical-label" id="split-phys-label">Physical 35%</span>
+          <span class="digital-label" id="split-digi-label">Digital 65%</span>
+        </div>
+        <div style="margin-top: 16px; display: flex; justify-content: space-between;">
+          <div>
+            <div class="data-label">Cumulative V-Sync Contribution</div>
+            <div style="font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--cyan); margin-top: 4px;" id="cumulative-vsync">+0.00</div>
+          </div>
+          <div>
+            <div class="data-label">Total Matches</div>
+            <div style="font-family: var(--font-mono); font-size: 24px; font-weight: 700; margin-top: 4px;" id="total-matches">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-panel">
+        <div class="data-label" style="margin-bottom: 12px;">Match Log</div>
+        <div id="history-table-wrap">
+          <div class="history-empty" id="history-empty">No physical matches logged yet. Log your first match above.</div>
+          <table class="data-table" id="history-table" style="display: none;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Role</th>
+                <th>Success Rate</th>
+                <th>V-Sync Contrib.</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="kb8d-core.js"></script>
+  <script>
+    KB8D.initNav('realworld');
+
+    // Tab switching
+    const rwTabs = document.querySelectorAll('.rw-tab');
+    const rwSections = {
+      logger: document.getElementById('logger-section'),
+      drills: document.getElementById('drills-section'),
+      history: document.getElementById('history-section'),
+    };
+
+    rwTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        rwTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        Object.values(rwSections).forEach(s => s.classList.remove('active'));
+        rwSections[tab.dataset.tab].classList.add('active');
+        if (tab.dataset.tab === 'history') refreshHistory();
+      });
+    });
+
+    // Toggle button groups
+    document.querySelectorAll('.toggle-group').forEach(group => {
+      group.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          group.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          calculateImpact();
+        });
+      });
+    });
+
+    // Duration slider
+    const durationSlider = document.getElementById('duration-slider');
+    const durationVal = document.getElementById('duration-val');
+    durationSlider.addEventListener('input', () => {
+      durationVal.textContent = durationSlider.value;
+      calculateImpact();
+    });
+
+    // Live impact calculation
+    const inputs = ['raids-success', 'raids-fail', 'blocks-made'];
+    inputs.forEach(id => {
+      document.getElementById(id).addEventListener('input', calculateImpact);
+    });
+    document.getElementById('match-notes').addEventListener('input', calculateImpact);
+
+    function getFormData() {
+      const roleBtn = document.querySelector('[data-role].active');
+      const oppBtn = document.querySelector('[data-opp].active');
+      const fieldBtn = document.querySelector('[data-field].active');
+
+      return {
+        role: roleBtn ? roleBtn.dataset.role : 'both',
+        duration: parseInt(durationSlider.value),
+        successRaids: parseInt(document.getElementById('raids-success').value) || 0,
+        failedRaids: parseInt(document.getElementById('raids-fail').value) || 0,
+        blocksMade: parseInt(document.getElementById('blocks-made').value) || 0,
+        opponent: oppBtn ? oppBtn.dataset.opp : 'casual',
+        field: fieldBtn ? fieldBtn.dataset.field : 'indoor',
+        notes: document.getElementById('match-notes').value,
+      };
+    }
+
+    function calculateImpact() {
+      const d = getFormData();
+      const totalRaids = d.successRaids + d.failedRaids;
+      const successRate = totalRaids > 0 ? d.successRaids / totalRaids : 0;
+
+      // Opponent multiplier
+      const oppMult = { casual: 0.8, club: 1.0, competitive: 1.3, elite: 1.6 };
+      const mult = oppMult[d.opponent] || 1.0;
+
+      // CM: cognitive decision making under pressure (successful raids)
+      const cm = Math.min(0.08, d.successRaids * 0.006 * mult);
+      // LR: timing/reaction quality (raid success rate)
+      const lr = Math.min(0.06, successRate * 0.05 * mult);
+      // SS: spatial separation (blocks made)
+      const ss = Math.min(0.08, d.blocksMade * 0.008 * mult);
+      // VL: vestibular endurance (duration)
+      const vl = Math.min(0.06, d.duration * 0.0015 * mult);
+      // SE: notes mentioning breath/patience
+      const notesLower = d.notes.toLowerCase();
+      const se = (notesLower.includes('breath') || notesLower.includes('patience') || notesLower.includes('calm') || notesLower.includes('focus')) ? 0.03 * mult : 0;
+
+      const total = cm + lr + ss + vl + se;
+
+      document.getElementById('boost-cm').textContent = '+' + cm.toFixed(2);
+      document.getElementById('boost-lr').textContent = '+' + lr.toFixed(2);
+      document.getElementById('boost-ss').textContent = '+' + ss.toFixed(2);
+      document.getElementById('boost-vl').textContent = '+' + vl.toFixed(2);
+      document.getElementById('boost-se').textContent = '+' + se.toFixed(2);
+      document.getElementById('impact-total').textContent = '+' + total.toFixed(2);
+
+      return { cm, lr, ss, vl, se, total };
+    }
+
+    // Log match
+    document.getElementById('log-match-btn').addEventListener('click', () => {
+      const d = getFormData();
+      const impact = calculateImpact();
+      const totalRaids = d.successRaids + d.failedRaids;
+      const successRate = totalRaids > 0 ? ((d.successRaids / totalRaids) * 100).toFixed(0) + '%' : '—';
+
+      KB8D.addMatch({
+        role: d.role,
+        duration: d.duration,
+        successRaids: d.successRaids,
+        failedRaids: d.failedRaids,
+        blocksMade: d.blocksMade,
+        opponent: d.opponent,
+        field: d.field,
+        notes: d.notes,
+        successRate,
+        vsyncContrib: impact.total,
+      });
+
+      // Flash confirmation
+      const btn = document.getElementById('log-match-btn');
+      btn.textContent = '✓ MATCH LOGGED';
+      btn.style.background = 'var(--green)';
+      setTimeout(() => {
+        btn.textContent = 'LOG MATCH';
+        btn.style.background = '';
+      }, 2000);
+
+      // Reset form
+      document.getElementById('raids-success').value = 0;
+      document.getElementById('raids-fail').value = 0;
+      document.getElementById('blocks-made').value = 0;
+      document.getElementById('match-notes').value = '';
+      calculateImpact();
+    });
+
+    // Match History
+    function refreshHistory() {
+      const matches = KB8D.getMatchHistory();
+      const body = document.getElementById('history-body');
+      const table = document.getElementById('history-table');
+      const empty = document.getElementById('history-empty');
+
+      if (matches.length === 0) {
+        empty.style.display = 'block';
+        table.style.display = 'none';
+        return;
+      }
+
+      empty.style.display = 'none';
+      table.style.display = 'table';
+      body.innerHTML = '';
+
+      let cumulativeVSync = 0;
+      matches.forEach(m => {
+        cumulativeVSync += m.vsyncContrib || 0;
+        const date = new Date(m.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${date}</td>
+          <td style="text-transform: uppercase; font-weight: 600;">${m.role}</td>
+          <td>${m.successRate}</td>
+          <td style="color: var(--cyan);">+${(m.vsyncContrib || 0).toFixed(2)}</td>
+          <td style="color: var(--dark-text-muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${m.notes || '—'}</td>
+        `;
+        body.appendChild(row);
+      });
+
+      document.getElementById('cumulative-vsync').textContent = '+' + cumulativeVSync.toFixed(2);
+      document.getElementById('total-matches').textContent = matches.length;
+
+      // Update split bar
+      const sessions = KB8D.get('sessions', 0);
+      const totalActivity = matches.length + sessions;
+      const physPct = totalActivity > 0 ? Math.round((matches.length / totalActivity) * 100) : 35;
+      const digiPct = 100 - physPct;
+      document.getElementById('split-physical').style.width = physPct + '%';
+      document.getElementById('split-digital').style.width = digiPct + '%';
+      document.getElementById('split-phys-label').textContent = `Physical ${physPct}%`;
+      document.getElementById('split-digi-label').textContent = `Digital ${digiPct}%`;
+    }
+
+    // Drill Timers
+    function setupDrillTimer(btnId, timerId, totalSeconds, beepId) {
+      const btn = document.getElementById(btnId);
+      const display = document.getElementById(timerId);
+      const beep = beepId ? document.getElementById(beepId) : null;
+      let interval = null;
+      let remaining = totalSeconds;
+      let running = false;
+
+      function formatTime(s) {
+        if (s < 60) return s.toString();
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      display.textContent = formatTime(totalSeconds);
+
+      btn.addEventListener('click', () => {
+        if (running) {
+          clearInterval(interval);
+          running = false;
+          remaining = totalSeconds;
+          display.textContent = formatTime(totalSeconds);
+          btn.textContent = btn.dataset.label || `START ${formatTime(totalSeconds)}`;
+          if (beep) beep.style.display = 'none';
+          return;
+        }
+
+        running = true;
+        remaining = totalSeconds;
+        btn.textContent = 'STOP';
+        btn.dataset.label = btn.textContent;
+
+        // Audio context for beeps
+        let audioCtx;
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+
+        interval = setInterval(() => {
+          remaining--;
+          display.textContent = formatTime(remaining);
+
+          // Random beeps for peripheral sweep
+          if (beep && Math.random() < 0.15) {
+            beep.style.display = 'inline';
+            if (audioCtx) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.frequency.value = 800;
+              osc.type = 'sine';
+              gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+              osc.connect(gain).connect(audioCtx.destination);
+              osc.start();
+              osc.stop(audioCtx.currentTime + 0.2);
+            }
+            setTimeout(() => { if (beep) beep.style.display = 'none'; }, 800);
+          }
+
+          if (remaining <= 0) {
+            clearInterval(interval);
+            running = false;
+            display.textContent = 'DONE';
+            display.style.color = 'var(--green)';
+            btn.textContent = `START ${formatTime(totalSeconds)}`;
+            setTimeout(() => {
+              display.textContent = formatTime(totalSeconds);
+              display.style.color = '';
+            }, 3000);
+
+            // Completion beep
+            if (audioCtx) {
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.frequency.value = 600;
+              osc.type = 'sine';
+              gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+              osc.connect(gain).connect(audioCtx.destination);
+              osc.start();
+              osc.stop(audioCtx.currentTime + 0.5);
+            }
+          }
+        }, 1000);
+      });
+    }
+
+    setupDrillTimer('drill1-btn', 'drill1-timer', 30);
+    setupDrillTimer('drill2-btn', 'drill2-timer', 120, 'drill2-beep');
+
+    // Initial calculations
+    calculateImpact();
+    refreshHistory();
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>

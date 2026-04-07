@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>KABADI-8D | Local Duel</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <style>
+    .local-layout {
+      padding-top: calc(var(--nav-height) + var(--space-6));
+      min-height: 100vh;
+    }
+
+    /* Mode Selector */
+    .local-modes {
+      display: flex;
+      gap: 2px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      padding: 3px;
+      border: 1px solid var(--dark-border);
+      margin-bottom: var(--space-6);
+    }
+
+    .local-mode-tab {
+      flex: 1;
+      padding: var(--space-3);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 8px;
+      color: var(--dark-text-muted);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .local-mode-tab:hover { color: var(--dark-text-secondary); }
+    .local-mode-tab.active { background: var(--brick); color: #fff; box-shadow: 0 2px 12px rgba(192,57,43,0.4); }
+
+    /* Duel Area */
+    .duel-area {
+      position: relative;
+      width: 100%;
+      background: var(--bg-dark-surface);
+      border: 1px solid var(--dark-border);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 560px;
+    }
+
+    /* Split screen */
+    .player-half {
+      width: 100%;
+      height: 50%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-half.top {
+      transform: rotate(180deg);
+      border-bottom: 3px solid var(--brick);
+    }
+
+    .player-half canvas {
+      max-width: 100%;
+    }
+
+    .player-label {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .player-half.bottom .player-label { top: 8px; left: 16px; color: var(--brick-light); }
+    .player-half.top .player-label { top: 8px; left: 16px; color: var(--steel-light); transform: rotate(180deg); }
+
+    .player-stats {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: flex;
+      gap: var(--space-4);
+      color: var(--dark-text-secondary);
+    }
+
+    .player-half.bottom .player-stats { top: 8px; right: 16px; }
+    .player-half.top .player-stats { top: 8px; right: 16px; transform: rotate(180deg); }
+
+    .player-stats strong { color: var(--dark-text); }
+
+    /* Defender Buttons */
+    .defend-buttons {
+      display: grid;
+      grid-template-areas:
+        ". top ."
+        "left center right"
+        ". bottom .";
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      gap: 6px;
+      width: 200px;
+      height: 200px;
+    }
+
+    .defend-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border-radius: 8px;
+      background: rgba(41,128,185,0.15);
+      color: var(--steel-light);
+      border: 1px solid rgba(41,128,185,0.3);
+      transition: all 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .defend-btn:active {
+      background: var(--steel);
+      color: #fff;
+      transform: scale(0.95);
+    }
+
+    .defend-btn.blocked {
+      background: var(--green) !important;
+      color: #fff !important;
+      border-color: var(--green) !important;
+    }
+
+    .defend-btn[data-dir="top"] { grid-area: top; }
+    .defend-btn[data-dir="right"] { grid-area: right; }
+    .defend-btn[data-dir="bottom"] { grid-area: bottom; }
+    .defend-btn[data-dir="left"] { grid-area: left; }
+
+    /* Round Timer */
+    .round-timer {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .round-timer .time {
+      font-family: var(--font-mono);
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--dark-text);
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+
+    .round-timer .round-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--brick-light);
+      text-transform: uppercase;
+    }
+
+    /* Duel Overlay */
+    .duel-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6,8,12,0.9);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      gap: var(--space-4);
+    }
+
+    .duel-overlay h2 {
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .duel-overlay p {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--dark-text-secondary);
+      text-align: center;
+      max-width: 400px;
+    }
+
+    /* Tournament Bracket */
+    .bracket-section {
+      display: none;
+    }
+
+    .bracket-section.active { display: block; }
+
+    .bracket-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: var(--space-4);
+      align-items: center;
+      margin-top: var(--space-6);
+    }
+
+    .bracket-round {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    .bracket-match {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .bracket-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-3) var(--space-4);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      border-bottom: 1px solid var(--dark-border);
+      transition: background 0.2s ease;
+    }
+
+    .bracket-player:last-child { border-bottom: none; }
+    .bracket-player.winner { background: rgba(46,204,113,0.1); color: var(--green); }
+    .bracket-player .score { font-weight: 700; }
+
+    .bracket-connector {
+      width: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--dark-text-muted);
+      font-size: 18px;
+    }
+
+    /* Player Name Inputs */
+    .player-names {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+      margin-bottom: var(--space-6);
+    }
+
+    .player-name-input {
+      background: var(--bg-dark-surface);
+      border: 1.5px solid var(--dark-border);
+      color: var(--dark-text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: var(--space-3) var(--space-4);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .player-name-input:focus { border-color: var(--steel); }
+
+    /* Quick Duel */
+    .quick-duel-canvas {
+      width: 100%;
+      aspect-ratio: 16/10;
+      border: 1px solid var(--dark-border);
+      border-radius: 12px;
+      background: var(--bg-dark-surface);
+    }
+
+    /* Result Card */
+    .result-card {
+      text-align: center;
+      position: relative;
+    }
+
+    .champion-text {
+      font-size: 48px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f1c40f, #e74c3c, #00d4aa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: glowPulse 2s ease-in-out infinite;
+    }
+
+    /* Confetti container */
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+      overflow: hidden;
+    }
+
+    @media (max-width: 768px) {
+      .bracket-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-3);
+      }
+      .bracket-connector { display: none; }
+      .defend-buttons { width: 160px; height: 160px; }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav id="main-nav" class="nav"></nav>
+  <div id="confetti-container"></div>
+
+  <div class="container local-layout">
+    <!-- Mode Tabs -->
+    <div class="local-modes">
+      <div class="local-mode-tab active" data-mode="duel">Raid / Defend</div>
+      <div class="local-mode-tab" data-mode="tournament">Tournament</div>
+      <div class="local-mode-tab" data-mode="quick">Quick Duel</div>
+    </div>
+
+    <!-- ============== RAID/DEFEND DUEL ============== -->
+    <div id="duel-section" class="mode-section active">
+      <div class="duel-area" id="duel-area" style="height: 560px;">
+        <!-- Defender (top, flipped) -->
+        <div class="player-half top" id="defender-half">
+          <div class="player-label">DEFENDER</div>
+          <div class="player-stats">
+            <span>Blocks: <strong id="def-blocks">0</strong></span>
+          </div>
+          <div class="defend-buttons" id="defend-buttons">
+            <button class="defend-btn" data-dir="top">↑</button>
+            <button class="defend-btn" data-dir="right">→</button>
+            <button class="defend-btn" data-dir="bottom">↓</button>
+            <button class="defend-btn" data-dir="left">←</button>
+          </div>
+        </div>
+
+        <!-- Raider (bottom) -->
+        <div class="player-half bottom" id="raider-half">
+          <div class="player-label">RAIDER</div>
+          <div class="player-stats">
+            <span>Hits: <strong id="raid-hits">0</strong></span>
+            <span>RT: <strong id="raid-rt">—</strong></span>
+            <span>Streak: <strong id="raid-streak">0</strong></span>
+          </div>
+          <canvas id="raider-canvas" width="320" height="240"></canvas>
+        </div>
+
+        <!-- Round Timer -->
+        <div class="round-timer" id="round-timer" style="display:none;">
+          <div class="round-label" id="round-label">ROUND 1 / 3</div>
+          <div class="time" id="round-time">30</div>
+        </div>
+
+        <!-- Overlay -->
+        <div class="duel-overlay" id="duel-overlay">
+          <h2>RAID / DEFEND</h2>
+          <p>Raider taps nodes at the bottom. Defender blocks cardinal directions at the top. 3 rounds, 30 seconds each. Swap roles after each round.</p>
+          <button class="btn btn-primary" id="duel-start-btn">START DUEL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== TOURNAMENT ============== -->
+    <div id="tournament-section" class="mode-section" style="display:none;">
+      <div class="game-panel">
+        <div class="data-label" style="margin-bottom: 16px;">Enter 4 Player Names</div>
+        <div class="player-names">
+          <input class="player-name-input" placeholder="Player 1" id="tp1" value="Alpha">
+          <input class="player-name-input" placeholder="Player 2" id="tp2" value="Bravo">
+          <input class="player-name-input" placeholder="Player 3" id="tp3" value="Charlie">
+          <input class="player-name-input" placeholder="Player 4" id="tp4" value="Delta">
+        </div>
+        <button class="btn btn-primary" id="start-tournament-btn">GENERATE BRACKET</button>
+      </div>
+
+      <div id="bracket-display" style="margin-top: 24px;"></div>
+      <div id="champion-display" style="display:none; margin-top: 24px;" class="game-panel result-card">
+        <div class="data-label" style="margin-bottom: 12px;">CHAMPION</div>
+        <div class="champion-text" id="champion-name"></div>
+        <p style="font-family: var(--font-mono); font-size: 13px; color: var(--dark-text-secondary); margin-top: 12px;">Kabadi-8D Local Tournament Champion</p>
+      </div>
+    </div>
+
+    <!-- ============== QUICK DUEL ============== -->
+    <div id="quick-section" class="mode-section" style="display:none;">
+      <div class="game-panel" style="margin-bottom: 16px;">
+        <div class="data-label" style="margin-bottom: 8px;">Quick Duel</div>
+        <p style="font-size: 13px; color: var(--dark-text-secondary); margin-bottom: 16px;">Both players tap from opposite ends. Same ring, same targets. First to 25 hits wins. 60 seconds max.</p>
+        <button class="btn btn-primary" id="quick-start-btn">START QUICK DUEL</button>
+      </div>
+      <div style="position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--dark-border);">
+        <canvas id="quick-canvas" width="800" height="500" style="width: 100%; background: var(--bg-dark-surface);"></canvas>
+        <div id="quick-overlay" class="duel-overlay">
+          <h2>QUICK DUEL</h2>
+          <p>First to 25 hits wins. Both players tap simultaneously. P1 taps bottom, P2 taps top.</p>
+        </div>
+        <div id="quick-scores" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none; display: none;">
+          <div style="display: flex; gap: 32px; text-align: center;">
+            <div>
+              <div style="font-family: var(--font-mono); font-size: 36px; font-weight: 700; color: var(--brick-light);" id="q-p1-score">0</div>
+              <div style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--dark-text-muted);">P1</div>
+            </div>
+            <div style="font-family: var(--font-mono); font-size: 14px; color: var(--dark-text-muted); align-self: center;">VS</div>
+            <div>
+              <div style="font-family: var(--font-mono); font-size: 36px; font-weight: 700; color: var(--steel-light);" id="q-p2-score">0</div>
+              <div style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--dark-text-muted);">P2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="kb8d-core.js"></script>
+  <script>
+    KB8D.initNav('local');
+
+    // --- Mode switching ---
+    const modeTabs = document.querySelectorAll('.local-mode-tab');
+    const sections = {
+      duel: document.getElementById('duel-section'),
+      tournament: document.getElementById('tournament-section'),
+      quick: document.getElementById('quick-section'),
+    };
+
+    modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        modeTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        Object.values(sections).forEach(s => s.style.display = 'none');
+        sections[tab.dataset.mode].style.display = 'block';
+      });
+    });
+
+    // ============================
+    // RAID / DEFEND DUEL
+    // ============================
+    const raiderCanvas = document.getElementById('raider-canvas');
+    const rCtx = raiderCanvas.getContext('2d');
+    const duelOverlay = document.getElementById('duel-overlay');
+    const roundTimer = document.getElementById('round-timer');
+    const defBlocks = document.getElementById('def-blocks');
+    const raidHits = document.getElementById('raid-hits');
+    const raidRT = document.getElementById('raid-rt');
+    const raidStreak = document.getElementById('raid-streak');
+
+    let duelState = 'idle';
+    let duelRound = 0;
+    let roundTime = 30;
+    let roundInterval = null;
+    let duelTarget = -1;
+    let duelTargetTime = 0;
+    let duelHits = 0;
+    let duelBlocks = 0;
+    let duelStreakCount = 0;
+    let duelRTs = [];
+    let raiderWasFirst = false;
+    let defenderBlockWindow = false;
+    let roundScores = [];
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    raiderCanvas.width = 320 * dpr;
+    raiderCanvas.height = 240 * dpr;
+    rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Map node index to cardinal direction
+    function nodeToCardinal(node) {
+      // 0=top, 1=top-right, 2=right, 3=bottom-right, 4=bottom, 5=bottom-left, 6=left, 7=top-left
+      if (node === 0 || node === 7 || node === 1) return 'top';
+      if (node === 2 || node === 3) return 'right';
+      if (node === 4 || node === 5) return 'bottom';
+      if (node === 6) return 'left';
+      return 'top';
+    }
+
+    function startDuel() {
+      clearInterval(roundInterval);
+      roundInterval = null;
+      duelState = 'playing';
+      duelRound = 1;
+      roundScores = [];
+      startRound();
+    }
+
+    function startRound() {
+      clearInterval(roundInterval);
+      roundInterval = null;
+      duelHits = 0;
+      duelBlocks = 0;
+      duelStreakCount = 0;
+      duelRTs = [];
+      roundTime = 30;
+      duelTarget = -1;
+      defenderBlockWindow = false;
+      let roundEnded = false;
+
+      duelOverlay.style.display = 'none';
+      roundTimer.style.display = 'block';
+      updateDuelHUD();
+      updateRoundLabel();
+
+      roundInterval = setInterval(() => {
+        if (roundEnded) return;
+        roundTime--;
+        document.getElementById('round-time').textContent = roundTime;
+        if (roundTime <= 0) {
+          roundEnded = true;
+          clearInterval(roundInterval);
+          roundInterval = null;
+          endRound();
+        }
+      }, 1000);
+
+      nextDuelTarget();
+    }
+
+    function nextDuelTarget() {
+      if (duelState !== 'playing') return;
+      duelTarget = -1;
+      defenderBlockWindow = false;
+      const delay = 400 + Math.random() * 400;
+      setTimeout(() => {
+        if (duelState !== 'playing') return;
+        duelTarget = Math.floor(Math.random() * 8);
+        duelTargetTime = performance.now();
+        raiderWasFirst = false;
+      }, delay);
+    }
+
+    function raiderTap(nodeIdx) {
+      if (duelState !== 'playing' || duelTarget === -1) return;
+      if (nodeIdx === duelTarget) {
+        const rt = performance.now() - duelTargetTime;
+        duelRTs.push(rt);
+        raiderWasFirst = true;
+        defenderBlockWindow = true;
+
+        // Give defender 100ms to block
+        setTimeout(() => {
+          if (defenderBlockWindow) {
+            // Defender didn't block in time
+            duelHits++;
+            duelStreakCount++;
+            defenderBlockWindow = false;
+            updateDuelHUD();
+            duelTarget = -1;
+            nextDuelTarget();
+          }
+        }, 100);
+      }
+    }
+
+    function defenderBlock(direction) {
+      if (duelState !== 'playing' || duelTarget === -1) return;
+      const targetDir = nodeToCardinal(duelTarget);
+      if (direction === targetDir && defenderBlockWindow) {
+        // Successful block!
+        duelBlocks++;
+        duelStreakCount = 0;
+        defenderBlockWindow = false;
+        const btn = document.querySelector(`.defend-btn[data-dir="${direction}"]`);
+        btn.classList.add('blocked');
+        setTimeout(() => btn.classList.remove('blocked'), 300);
+        updateDuelHUD();
+        duelTarget = -1;
+        nextDuelTarget();
+      }
+    }
+
+    function endRound() {
+      // Guard: don't double-count if somehow called twice
+      if (duelState !== 'playing') return;
+      duelState = 'between-rounds';
+      clearInterval(roundInterval);
+      roundInterval = null;
+
+      const netScore = duelHits - duelBlocks;
+      roundScores.push({ hits: duelHits, blocks: duelBlocks, net: netScore, rts: [...duelRTs] });
+
+      if (duelRound < 3) {
+        duelRound++;
+        duelState = 'playing'; // will resume on next round start
+        duelOverlay.style.display = 'flex';
+        duelOverlay.querySelector('h2').textContent = `ROUND ${duelRound} — SWAP ROLES`;
+        duelOverlay.querySelector('h2').style.color = 'var(--amber)';
+        duelOverlay.querySelector('p').textContent = `Round ${duelRound - 1} done. Raider becomes Defender. Tap to continue.`;
+        duelOverlay.querySelector('button').textContent = 'NEXT ROUND';
+        duelOverlay.querySelector('button').onclick = () => {
+          duelOverlay.querySelector('h2').style.color = '';
+          startRound();
+        };
+      } else {
+        finishDuel();
+      }
+    }
+
+    function finishDuel() {
+      duelState = 'finished';
+      roundTimer.style.display = 'none';
+      duelOverlay.style.display = 'flex';
+
+      const totalNet = roundScores.reduce((a, r) => a + r.net, 0);
+      const allRTs = roundScores.flatMap(r => r.rts);
+      const avgRT = allRTs.length > 0 ? (allRTs.reduce((a,b) => a+b,0) / allRTs.length).toFixed(0) : '—';
+
+      duelOverlay.querySelector('h2').textContent = 'DUEL COMPLETE';
+      duelOverlay.querySelector('h2').style.color = 'var(--cyan)';
+      // Show only the 3 rounds — slice to be safe
+      const displayRounds = roundScores.slice(0, 3);
+      duelOverlay.querySelector('p').innerHTML =
+        `Net Score: <strong>${totalNet}</strong> &nbsp;|&nbsp; Avg RT: <strong>${avgRT}ms</strong>` +
+        `<br><br>` +
+        displayRounds.map((r, i) =>
+          `<span style="font-family:var(--font-mono);font-size:12px">R${i+1}: ${r.hits} hits, ${r.blocks} blocks (net ${r.net >= 0 ? '+' : ''}${r.net})</span>`
+        ).join('<br>');
+      duelOverlay.querySelector('button').textContent = 'PLAY AGAIN';
+      duelOverlay.querySelector('button').onclick = () => {
+        duelState = 'idle';
+        roundScores = [];
+        duelOverlay.querySelector('h2').textContent = 'RAID / DEFEND';
+        duelOverlay.querySelector('h2').style.color = '';
+        duelOverlay.querySelector('p').textContent = 'Raider taps nodes at the bottom. Defender blocks cardinal directions at the top. 3 rounds, 30 seconds each. Swap roles after each round.';
+        duelOverlay.querySelector('button').textContent = 'START DUEL';
+        duelOverlay.querySelector('button').onclick = startDuel;
+      };
+    }
+
+    function updateDuelHUD() {
+      defBlocks.textContent = duelBlocks;
+      raidHits.textContent = duelHits;
+      raidStreak.textContent = duelStreakCount;
+      if (duelRTs.length > 0) {
+        const avg = duelRTs.reduce((a,b) => a+b,0) / duelRTs.length;
+        raidRT.textContent = avg.toFixed(0) + 'ms';
+      }
+    }
+
+    function updateRoundLabel() {
+      document.getElementById('round-label').textContent = `ROUND ${duelRound} / 3`;
+      document.getElementById('round-time').textContent = roundTime;
+    }
+
+    document.getElementById('duel-start-btn').addEventListener('click', startDuel);
+
+    // Raider canvas click
+    raiderCanvas.addEventListener('click', (e) => {
+      const rect = raiderCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left);
+      const my = (e.clientY - rect.top);
+      const cw = rect.width;
+      const ch = rect.height;
+      const ringCx = cw / 2;
+      const ringCy = ch / 2;
+      const ringR = Math.min(cw, ch) * 0.35;
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = ringCx + Math.cos(angle) * ringR;
+        const ny = ringCy + Math.sin(angle) * ringR;
+        if (Math.sqrt((mx - nx) ** 2 + (my - ny) ** 2) < 24) {
+          raiderTap(i);
+          return;
+        }
+      }
+    });
+
+    raiderCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.touches[0];
+      raiderCanvas.dispatchEvent(new MouseEvent('click', { clientX: t.clientX, clientY: t.clientY }));
+    }, { passive: false });
+
+    // Defender buttons
+    document.querySelectorAll('.defend-btn').forEach(btn => {
+      btn.addEventListener('click', () => defenderBlock(btn.dataset.dir));
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        defenderBlock(btn.dataset.dir);
+      }, { passive: false });
+    });
+
+    // Raider canvas render
+    function renderRaider(ts) {
+      const w = 320, h = 240;
+      rCtx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2, r = 85;
+
+      // Connection lines
+      for (let i = 0; i < 8; i++) {
+        const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i+1) % 8 / 8) * Math.PI * 2 - Math.PI / 2;
+        rCtx.beginPath();
+        rCtx.moveTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+        rCtx.lineTo(cx + Math.cos(a2) * r, cy + Math.sin(a2) * r);
+        rCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+        rCtx.lineWidth = 1;
+        rCtx.stroke();
+      }
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = cx + Math.cos(angle) * r;
+        const ny = cy + Math.sin(angle) * r;
+
+        if (i === duelTarget) {
+          const glow = rCtx.createRadialGradient(nx, ny, 0, nx, ny, 25);
+          glow.addColorStop(0, `rgba(192,57,43,${0.5 + 0.2 * Math.sin(ts / 200)})`);
+          glow.addColorStop(1, 'rgba(192,57,43,0)');
+          rCtx.fillStyle = glow;
+          rCtx.fillRect(nx - 25, ny - 25, 50, 50);
+
+          rCtx.beginPath();
+          rCtx.arc(nx, ny, 12, 0, Math.PI * 2);
+          rCtx.fillStyle = '#c0392b';
+          rCtx.fill();
+        } else {
+          rCtx.beginPath();
+          rCtx.arc(nx, ny, 8, 0, Math.PI * 2);
+          rCtx.fillStyle = 'rgba(41,128,185,0.35)';
+          rCtx.fill();
+        }
+      }
+
+      requestAnimationFrame(renderRaider);
+    }
+    requestAnimationFrame(renderRaider);
+
+    // ============================
+    // TOURNAMENT
+    // ============================
+    let tournamentPlayers = [];
+    let bracket = { semi1: null, semi2: null, final: null, champion: null };
+
+    document.getElementById('start-tournament-btn').addEventListener('click', () => {
+      tournamentPlayers = [
+        document.getElementById('tp1').value || 'P1',
+        document.getElementById('tp2').value || 'P2',
+        document.getElementById('tp3').value || 'P3',
+        document.getElementById('tp4').value || 'P4',
+      ];
+
+      // Shuffle
+      for (let i = tournamentPlayers.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tournamentPlayers[i], tournamentPlayers[j]] = [tournamentPlayers[j], tournamentPlayers[i]];
+      }
+
+      // Simulate results
+      const s1 = [Math.floor(Math.random() * 15) + 5, Math.floor(Math.random() * 15) + 5];
+      const s2 = [Math.floor(Math.random() * 15) + 5, Math.floor(Math.random() * 15) + 5];
+      const w1 = s1[0] >= s1[1] ? 0 : 1;
+      const w2 = s2[0] >= s2[1] ? 0 : 1;
+      const finalScores = [Math.floor(Math.random() * 20) + 8, Math.floor(Math.random() * 20) + 8];
+      const champ = finalScores[0] >= finalScores[1] ? 0 : 1;
+
+      const semi1w = tournamentPlayers[w1];
+      const semi2w = tournamentPlayers[2 + w2];
+      const champion = champ === 0 ? semi1w : semi2w;
+
+      const bracketHTML = `
+        <div class="game-panel">
+          <div class="data-label" style="margin-bottom: 16px;">Tournament Bracket</div>
+          <div class="bracket-grid">
+            <div class="bracket-round">
+              <div class="bracket-match">
+                <div class="bracket-player ${w1===0 ? 'winner' : ''}"><span>${tournamentPlayers[0]}</span><span class="score">${s1[0]}</span></div>
+                <div class="bracket-player ${w1===1 ? 'winner' : ''}"><span>${tournamentPlayers[1]}</span><span class="score">${s1[1]}</span></div>
+              </div>
+              <div class="bracket-match">
+                <div class="bracket-player ${w2===0 ? 'winner' : ''}"><span>${tournamentPlayers[2]}</span><span class="score">${s2[0]}</span></div>
+                <div class="bracket-player ${w2===1 ? 'winner' : ''}"><span>${tournamentPlayers[3]}</span><span class="score">${s2[1]}</span></div>
+              </div>
+            </div>
+            <div class="bracket-connector">→</div>
+            <div class="bracket-round">
+              <div class="bracket-match">
+                <div class="bracket-player ${champ===0 ? 'winner' : ''}"><span>${semi1w}</span><span class="score">${finalScores[0]}</span></div>
+                <div class="bracket-player ${champ===1 ? 'winner' : ''}"><span>${semi2w}</span><span class="score">${finalScores[1]}</span></div>
+              </div>
+            </div>
+            <div class="bracket-connector">→</div>
+            <div class="bracket-round">
+              <div class="bracket-match" style="border-color: var(--gold); background: rgba(241,196,15,0.08);">
+                <div class="bracket-player winner" style="color: var(--gold);"><span>🏆 ${champion}</span><span class="score">CHAMPION</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('bracket-display').innerHTML = bracketHTML;
+      document.getElementById('champion-display').style.display = 'block';
+      document.getElementById('champion-name').textContent = champion;
+
+      // Confetti
+      launchConfetti();
+    });
+
+    function launchConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const colors = ['#f1c40f', '#e74c3c', '#00d4aa', '#2980b9', '#9b59b6', '#fff'];
+      for (let i = 0; i < 60; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = Math.random() * 2 + 's';
+        piece.style.animationDuration = 2 + Math.random() * 2 + 's';
+        piece.style.width = (6 + Math.random() * 8) + 'px';
+        piece.style.height = (6 + Math.random() * 8) + 'px';
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        container.appendChild(piece);
+      }
+      setTimeout(() => container.innerHTML = '', 5000);
+    }
+
+    // ============================
+    // QUICK DUEL
+    // ============================
+    const quickCanvas = document.getElementById('quick-canvas');
+    const qCtx = quickCanvas.getContext('2d');
+    const quickOverlay = document.getElementById('quick-overlay');
+    const quickScores = document.getElementById('quick-scores');
+
+    let qState = 'idle';
+    let qP1Score = 0, qP2Score = 0;
+    let qTarget = -1;
+    let qTimer = 60;
+    let qInterval = null;
+
+    const qDpr = Math.min(window.devicePixelRatio || 1, 2);
+    quickCanvas.width = 800 * qDpr;
+    quickCanvas.height = 500 * qDpr;
+    qCtx.setTransform(qDpr, 0, 0, qDpr, 0, 0);
+
+    document.getElementById('quick-start-btn').addEventListener('click', () => {
+      qState = 'playing';
+      qP1Score = 0;
+      qP2Score = 0;
+      qTarget = -1;
+      qTimer = 60;
+      quickOverlay.style.display = 'none';
+      quickScores.style.display = 'block';
+      updateQuickScores();
+
+      qInterval = setInterval(() => {
+        qTimer--;
+        if (qTimer <= 0) endQuick();
+      }, 1000);
+
+      nextQuickTarget();
+    });
+
+    function nextQuickTarget() {
+      qTarget = -1;
+      setTimeout(() => {
+        if (qState !== 'playing') return;
+        qTarget = Math.floor(Math.random() * 8);
+      }, 200 + Math.random() * 300);
+    }
+
+    function quickTap(nodeIdx, player) {
+      if (qState !== 'playing' || qTarget === -1) return;
+      if (nodeIdx === qTarget) {
+        if (player === 1) qP1Score++;
+        else qP2Score++;
+        updateQuickScores();
+        qTarget = -1;
+        if (qP1Score >= 25 || qP2Score >= 25) endQuick();
+        else nextQuickTarget();
+      }
+    }
+
+    function endQuick() {
+      clearInterval(qInterval);
+      qState = 'finished';
+      quickOverlay.style.display = 'flex';
+      const winner = qP1Score > qP2Score ? 'Player 1' : qP2Score > qP1Score ? 'Player 2' : 'Draw';
+      quickOverlay.querySelector('h2').textContent = winner === 'Draw' ? 'DRAW!' : winner.toUpperCase() + ' WINS!';
+      quickOverlay.querySelector('h2').style.color = winner === 'Player 1' ? 'var(--brick-light)' : winner === 'Player 2' ? 'var(--steel-light)' : 'var(--amber)';
+      quickOverlay.querySelector('p').textContent = `${qP1Score} - ${qP2Score}`;
+    }
+
+    function updateQuickScores() {
+      document.getElementById('q-p1-score').textContent = qP1Score;
+      document.getElementById('q-p2-score').textContent = qP2Score;
+    }
+
+    quickCanvas.addEventListener('click', (e) => {
+      if (qState !== 'playing' || qTarget === -1) return;
+      const rect = quickCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const cw = rect.width;
+      const ch = rect.height;
+      const ringCx = cw / 2;
+      const ringCy = ch / 2;
+      const ringR = Math.min(cw, ch) * 0.3;
+
+      const player = my > ch / 2 ? 1 : 2;
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = ringCx + Math.cos(angle) * ringR;
+        const ny = ringCy + Math.sin(angle) * ringR;
+        if (Math.sqrt((mx - nx) ** 2 + (my - ny) ** 2) < 28) {
+          quickTap(i, player);
+          return;
+        }
+      }
+    });
+
+    quickCanvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.touches[0];
+      quickCanvas.dispatchEvent(new MouseEvent('click', { clientX: t.clientX, clientY: t.clientY }));
+    }, { passive: false });
+
+    // Quick duel render
+    function renderQuick(ts) {
+      const w = 800, h = 500;
+      qCtx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.3;
+
+      // Midline
+      qCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+      qCtx.setLineDash([8, 8]);
+      qCtx.beginPath();
+      qCtx.moveTo(0, cy);
+      qCtx.lineTo(w, cy);
+      qCtx.stroke();
+      qCtx.setLineDash([]);
+
+      // Ring connections
+      for (let i = 0; i < 8; i++) {
+        const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i+1)%8 / 8) * Math.PI * 2 - Math.PI / 2;
+        qCtx.beginPath();
+        qCtx.moveTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+        qCtx.lineTo(cx + Math.cos(a2) * r, cy + Math.sin(a2) * r);
+        qCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+        qCtx.lineWidth = 1;
+        qCtx.stroke();
+      }
+
+      // Nodes
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = cx + Math.cos(angle) * r;
+        const ny = cy + Math.sin(angle) * r;
+
+        if (i === qTarget) {
+          const glow = qCtx.createRadialGradient(nx, ny, 0, nx, ny, 30);
+          glow.addColorStop(0, `rgba(192,57,43,${0.5 + 0.2 * Math.sin(ts / 200)})`);
+          glow.addColorStop(1, 'rgba(192,57,43,0)');
+          qCtx.fillStyle = glow;
+          qCtx.fillRect(nx - 30, ny - 30, 60, 60);
+
+          qCtx.beginPath();
+          qCtx.arc(nx, ny, 12, 0, Math.PI * 2);
+          qCtx.fillStyle = '#c0392b';
+          qCtx.fill();
+        } else {
+          qCtx.beginPath();
+          qCtx.arc(nx, ny, 8, 0, Math.PI * 2);
+          qCtx.fillStyle = 'rgba(41,128,185,0.35)';
+          qCtx.fill();
+        }
+      }
+
+      // Timer
+      if (qState === 'playing') {
+        qCtx.fillStyle = 'rgba(255,255,255,0.15)';
+        qCtx.font = '500 11px "JetBrains Mono"';
+        qCtx.textAlign = 'center';
+        qCtx.fillText(qTimer + 's', cx, cy - r - 20);
+      }
+
+      requestAnimationFrame(renderQuick);
+    }
+    requestAnimationFrame(renderQuick);
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>

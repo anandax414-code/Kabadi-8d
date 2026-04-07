@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KABADI-8D | V-Sync Passport</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <style>
+    body.dark-mode {
+      background: #06080c;
+    }
+
+    .passport-page {
+      min-height: 100vh;
+      padding-top: calc(var(--nav-height) + 32px);
+      padding-bottom: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .passport-page-title {
+      font: 700 11px var(--font-mono);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--dark-text-muted);
+      margin-bottom: 24px;
+    }
+
+    /* ---- EDIT HANDLE ---- */
+    .handle-edit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .handle-edit label {
+      font: 600 11px var(--font-mono);
+      color: var(--dark-text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .handle-edit input {
+      flex: 1;
+      padding: 10px 14px;
+      font: 600 15px var(--font-mono);
+      background: var(--bg-dark-surface);
+      border: 1.5px solid var(--dark-border);
+      border-radius: 8px;
+      color: var(--dark-text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .handle-edit input:focus {
+      border-color: var(--cyan);
+    }
+
+    /* ---- THE PASSPORT CARD ---- */
+    .passport-card-container {
+      position: relative;
+      width: 380px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .passport-card {
+      width: 100%;
+      aspect-ratio: 380/240;
+      background: linear-gradient(145deg, #0c1018 0%, #111724 40%, #0e1420 100%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 20px 24px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    /* Subtle texture */
+    .passport-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 0l30 30-30 30L0 30z' stroke='%23ffffff' stroke-width='0.3' fill='none' opacity='0.03'/%3E%3C/svg%3E");
+      background-size: 30px 30px;
+      pointer-events: none;
+    }
+
+    /* PASSPORT stamp */
+    .passport-stamp {
+      position: absolute;
+      top: 14px;
+      right: -8px;
+      font: 900 28px var(--font-display);
+      color: var(--brick);
+      opacity: 0.18;
+      transform: rotate(12deg);
+      letter-spacing: 4px;
+      pointer-events: none;
+    }
+
+    .pc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      position: relative;
+    }
+
+    .pc-brand {
+      font: 700 10px var(--font-mono);
+      letter-spacing: 2px;
+      color: var(--dark-text-muted);
+    }
+
+    .pc-type {
+      font: 600 10px var(--font-mono);
+      letter-spacing: 2px;
+      color: var(--dark-text-muted);
+    }
+
+    .pc-handle {
+      font: 800 28px var(--font-display);
+      color: var(--dark-text);
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      position: relative;
+    }
+
+    .pc-tier-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .pc-tier-big {
+      font: 800 32px var(--font-mono);
+      letter-spacing: -1px;
+    }
+
+    .pc-vsync-big {
+      font: 800 36px var(--font-mono);
+      color: var(--cyan);
+      letter-spacing: -1px;
+    }
+
+    .pc-prestige {
+      font: 700 14px var(--font-mono);
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(0,212,170,0.12);
+      color: var(--cyan);
+    }
+
+    /* Dimension bars */
+    .pc-dims {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .pc-dim {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .pc-dim-label {
+      font: 700 8px var(--font-mono);
+      color: var(--dark-text-muted);
+      letter-spacing: 1px;
+    }
+
+    .pc-dim-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .pc-dim-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+    .pc-dim-fill.cm { background: #00d4aa; }
+    .pc-dim-fill.lr { background: #3498db; }
+    .pc-dim-fill.ss { background: #f39c12; }
+    .pc-dim-fill.vl { background: #e74c3c; }
+    .pc-dim-fill.se { background: #9b59b6; }
+
+    .pc-dim-val {
+      font: 600 8px var(--font-mono);
+      color: var(--dark-text-secondary);
+    }
+
+    .pc-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+
+    .pc-motto {
+      font: 400 9px var(--font-mono);
+      color: var(--dark-text-muted);
+      letter-spacing: 1px;
+    }
+
+    .pc-date {
+      font: 500 9px var(--font-mono);
+      color: var(--dark-text-muted);
+    }
+
+    /* Geometric shape — unique per profile */
+    .pc-geo {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 80px;
+      height: 80px;
+      opacity: 0.06;
+      pointer-events: none;
+    }
+
+    /* ---- QR CODE ---- */
+    .qr-section {
+      margin-top: 28px;
+      text-align: center;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .qr-section .hs-panel-title {
+      font: 700 11px var(--font-mono);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark-text-muted);
+      margin-bottom: 16px;
+    }
+
+    #qr-code {
+      display: inline-block;
+      padding: 16px;
+      background: #fff;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    #qr-code canvas, #qr-code img {
+      display: block !important;
+    }
+
+    /* ---- SHARE BUTTONS ---- */
+    .share-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .share-btn {
+      flex: 1;
+      padding: 12px;
+      font: 700 12px var(--font-mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .share-btn.copy {
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      color: var(--dark-text-secondary);
+    }
+    .share-btn.copy:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .share-btn.download {
+      background: var(--brick);
+      color: #fff;
+    }
+    .share-btn.download:hover { background: var(--brick-light); }
+
+    /* ---- IMPORT SECTION ---- */
+    .import-section {
+      margin-top: 32px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .import-section textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px;
+      font: 400 12px var(--font-mono);
+      background: var(--bg-dark-surface);
+      border: 1.5px solid var(--dark-border);
+      border-radius: 8px;
+      color: var(--dark-text);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .import-section textarea:focus { border-color: var(--steel); }
+    .import-section textarea::placeholder { color: var(--dark-text-muted); }
+
+    .import-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .import-btn {
+      flex: 1;
+      padding: 12px;
+      font: 700 12px var(--font-mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      color: var(--dark-text-secondary);
+    }
+    .import-btn:hover { border-color: var(--steel); color: var(--steel-light); }
+
+    .import-btn.scan {
+      background: rgba(41,128,185,0.1);
+      border-color: rgba(41,128,185,0.3);
+      color: var(--steel-light);
+    }
+
+    /* Feedback toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 12px 24px;
+      font: 600 13px var(--font-mono);
+      background: var(--bg-dark-card);
+      border: 1px solid var(--dark-border);
+      border-radius: 10px;
+      color: var(--cyan);
+      z-index: 100;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 440px) {
+      .passport-card { padding: 16px 18px; }
+      .pc-handle { font-size: 22px; }
+      .pc-tier-big { font-size: 26px; }
+      .pc-vsync-big { font-size: 28px; }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav id="main-nav"></nav>
+
+  <div class="passport-page container">
+    <div class="passport-page-title">V-SYNC IDENTITY PASSPORT</div>
+
+    <!-- Handle edit -->
+    <div class="handle-edit">
+      <label>HANDLE</label>
+      <input type="text" id="handle-input" value="Anonymous Raider" maxlength="24">
+    </div>
+
+    <!-- The Card -->
+    <div class="passport-card-container" id="passport-card-container">
+      <div class="passport-card" id="passport-card">
+        <div class="passport-stamp">PASSPORT</div>
+        <div class="pc-top">
+          <span class="pc-brand">KABADI-8D</span>
+          <span class="pc-type">CYBER ATHLETICS</span>
+        </div>
+        <div class="pc-handle" id="pc-handle">Anonymous Raider</div>
+        <div class="pc-tier-row">
+          <span class="pc-tier-big" id="pc-tier" style="color:#3498db;">T10</span>
+          <span class="pc-vsync-big" id="pc-vsync">0.76</span>
+          <span class="pc-prestige" id="pc-prestige">P0</span>
+        </div>
+        <div class="pc-dims" id="pc-dims">
+          <div class="pc-dim"><span class="pc-dim-label">CM</span><div class="pc-dim-bar"><div class="pc-dim-fill cm" id="dim-cm" style="width:72%"></div></div><span class="pc-dim-val" id="dim-cm-val">0.87</span></div>
+          <div class="pc-dim"><span class="pc-dim-label">LR</span><div class="pc-dim-bar"><div class="pc-dim-fill lr" id="dim-lr" style="width:35%"></div></div><span class="pc-dim-val" id="dim-lr-val">0.42</span></div>
+          <div class="pc-dim"><span class="pc-dim-label">SS</span><div class="pc-dim-bar"><div class="pc-dim-fill ss" id="dim-ss" style="width:83%"></div></div><span class="pc-dim-val" id="dim-ss-val">1.00</span></div>
+          <div class="pc-dim"><span class="pc-dim-label">VL</span><div class="pc-dim-bar"><div class="pc-dim-fill vl" id="dim-vl" style="width:90%"></div></div><span class="pc-dim-val" id="dim-vl-val">1.08</span></div>
+          <div class="pc-dim"><span class="pc-dim-label">SE</span><div class="pc-dim-bar"><div class="pc-dim-fill se" id="dim-se" style="width:38%"></div></div><span class="pc-dim-val" id="dim-se-val">0.45</span></div>
+        </div>
+        <div class="pc-bottom">
+          <span class="pc-motto">breathe. raid. return.</span>
+          <span class="pc-date" id="pc-date">2026-04-06</span>
+        </div>
+        <!-- Geometric identity shape -->
+        <svg class="pc-geo" id="pc-geo" viewBox="0 0 100 100"></svg>
+      </div>
+    </div>
+
+    <!-- QR Code -->
+    <div class="qr-section">
+      <div class="hs-panel-title">SCAN TO IMPORT</div>
+      <div id="qr-code"></div>
+    </div>
+
+    <!-- Share -->
+    <div class="share-row">
+      <button class="share-btn copy" id="btn-copy">COPY CODE</button>
+      <button class="share-btn download" id="btn-download">DOWNLOAD CARD</button>
+    </div>
+
+    <!-- Import -->
+    <div class="import-section">
+      <div class="hs-panel-title" style="font: 700 11px var(--font-mono); letter-spacing: 2px; text-transform: uppercase; color: var(--dark-text-muted); margin-bottom: 12px;">IMPORT PASSPORT</div>
+      <textarea id="import-textarea" placeholder="Paste base64 passport code here..."></textarea>
+      <div class="import-row">
+        <button class="import-btn" id="btn-load">LOAD PASSPORT</button>
+        <button class="import-btn scan" id="btn-scan">📷 SCAN QR</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="kb8d-core.js"></script>
+  <script>
+    // Init nav
+    KB8D.initNav('passport');
+
+    // ── PASSPORT DATA ──
+    let passportData = KB8D.getPassportData();
+
+    function updateCard() {
+      document.getElementById('pc-handle').textContent = passportData.handle;
+      document.getElementById('handle-input').value = passportData.handle;
+
+      const tierColors = { 1:'#607d8b', 5:'#2196f3', 10:'#3498db', 15:'#00d4aa', 20:'#ffd54f' };
+      const tc = tierColors[Math.min(20, Math.ceil(passportData.tier / 5) * 5)] || '#3498db';
+      document.getElementById('pc-tier').textContent = 'T' + passportData.tier;
+      document.getElementById('pc-tier').style.color = tc;
+
+      document.getElementById('pc-vsync').textContent = (passportData.vsync.total || 0).toFixed(2);
+      document.getElementById('pc-prestige').textContent = 'P' + (passportData.prestige || 0);
+      if (passportData.prestige > 0) {
+        document.getElementById('pc-prestige').style.background = 'rgba(255,213,79,0.15)';
+        document.getElementById('pc-prestige').style.color = '#ffd54f';
+      }
+
+      // Dimension bars
+      const dims = ['cm', 'lr', 'ss', 'vl', 'se'];
+      dims.forEach(d => {
+        const val = passportData.vsync[d] || 0;
+        const pct = Math.min(val / 1.2 * 100, 100);
+        document.getElementById('dim-' + d).style.width = pct + '%';
+        document.getElementById('dim-' + d + '-val').textContent = val.toFixed(2);
+      });
+
+      document.getElementById('pc-date').textContent = passportData.issued || new Date().toISOString().slice(0, 10);
+
+      // Geometric shape
+      generateGeoShape();
+
+      // QR
+      generateQR();
+    }
+
+    // ── GEOMETRIC SHAPE ──
+    function generateGeoShape() {
+      const svg = document.getElementById('pc-geo');
+      const dims = [passportData.vsync.cm, passportData.vsync.lr, passportData.vsync.ss, passportData.vsync.vl, passportData.vsync.se];
+      const cx = 50, cy = 50, maxR = 42;
+      let d = '';
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+        const r = maxR * Math.max(0.2, Math.min(1, (dims[i] || 0) / 1.2));
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+      }
+      d += 'Z';
+      svg.innerHTML = `<path d="${d}" fill="currentColor" stroke="currentColor" stroke-width="1.5" />
+        <circle cx="${cx}" cy="${cy}" r="3" fill="currentColor" />`;
+    }
+
+    // ── QR CODE ──
+    let qrInstance = null;
+    function generateQR() {
+      const payload = JSON.stringify(passportData);
+      const container = document.getElementById('qr-code');
+      container.innerHTML = '';
+      qrInstance = new QRCode(container, {
+        text: payload,
+        width: 180,
+        height: 180,
+        colorDark: '#111724',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M,
+      });
+    }
+
+    // ── HANDLE INPUT ──
+    document.getElementById('handle-input').addEventListener('input', (e) => {
+      passportData.handle = e.target.value || 'Anonymous Raider';
+      KB8D.set('username', passportData.handle);
+      updateCard();
+    });
+
+    // ── COPY CODE ──
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const payload = JSON.stringify(passportData);
+      const b64 = btoa(unescape(encodeURIComponent(payload)));
+      navigator.clipboard.writeText(b64).then(() => showToast('Passport code copied!')).catch(() => {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = b64;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Passport code copied!');
+      });
+    });
+
+    // ── DOWNLOAD CARD ──
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const card = document.getElementById('passport-card');
+      // Use html2canvas-like approach with canvas
+      // Simple: render passport card to canvas
+      const canvas = document.createElement('canvas');
+      const scale = 2;
+      canvas.width = 380 * scale;
+      canvas.height = 240 * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 380, 240);
+      grad.addColorStop(0, '#0c1018');
+      grad.addColorStop(0.4, '#111724');
+      grad.addColorStop(1, '#0e1420');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 380, 240, 16);
+      ctx.fill();
+
+      // Border
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 380, 240, 16);
+      ctx.stroke();
+
+      // Top text
+      ctx.font = '700 10px "JetBrains Mono"';
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillText('KABADI-8D', 24, 34);
+      ctx.textAlign = 'right';
+      ctx.fillText('CYBER ATHLETICS', 356, 34);
+      ctx.textAlign = 'left';
+
+      // PASSPORT stamp
+      ctx.save();
+      ctx.translate(330, 50);
+      ctx.rotate(12 * Math.PI / 180);
+      ctx.font = '900 28px Inter, sans-serif';
+      ctx.fillStyle = 'rgba(192,57,43,0.18)';
+      ctx.fillText('PASSPORT', 0, 0);
+      ctx.restore();
+
+      // Handle
+      ctx.font = '800 28px Inter, sans-serif';
+      ctx.fillStyle = '#e8e8ec';
+      ctx.fillText(passportData.handle, 24, 72);
+
+      // Tier + VSync
+      ctx.font = '800 32px "JetBrains Mono"';
+      ctx.fillStyle = '#3498db';
+      ctx.fillText('T' + passportData.tier, 24, 112);
+
+      ctx.fillStyle = '#00d4aa';
+      ctx.font = '800 36px "JetBrains Mono"';
+      ctx.fillText((passportData.vsync.total || 0).toFixed(2), 100, 112);
+
+      ctx.font = '700 14px "JetBrains Mono"';
+      ctx.fillStyle = '#00d4aa';
+      ctx.fillText('P' + (passportData.prestige || 0), 220, 105);
+
+      // Dim bars
+      const dims = ['CM', 'LR', 'SS', 'VL', 'SE'];
+      const dimKeys = ['cm', 'lr', 'ss', 'vl', 'se'];
+      const dimColors = ['#00d4aa', '#3498db', '#f39c12', '#e74c3c', '#9b59b6'];
+      const barY = 135;
+      const barW = 56;
+      const barGap = 8;
+      dims.forEach((label, i) => {
+        const x = 24 + i * (barW + barGap);
+        ctx.font = '700 8px "JetBrains Mono"';
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + barW/2, barY);
+
+        // Bar bg
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(x, barY + 4, barW, 4);
+
+        // Bar fill
+        const val = passportData.vsync[dimKeys[i]] || 0;
+        const pct = Math.min(val / 1.2, 1);
+        ctx.fillStyle = dimColors[i];
+        ctx.fillRect(x, barY + 4, barW * pct, 4);
+
+        // Value
+        ctx.font = '600 8px "JetBrains Mono"';
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.fillText(val.toFixed(2), x + barW/2, barY + 18);
+      });
+      ctx.textAlign = 'left';
+
+      // Bottom
+      ctx.font = '400 9px "JetBrains Mono"';
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillText('breathe. raid. return.', 24, 220);
+      ctx.textAlign = 'right';
+      ctx.fillText(passportData.issued, 356, 220);
+      ctx.textAlign = 'left';
+
+      // Download
+      const link = document.createElement('a');
+      link.download = 'k8d-passport-' + passportData.handle.replace(/\s+/g, '_') + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Card downloaded!');
+    });
+
+    // ── LOAD PASSPORT ──
+    document.getElementById('btn-load').addEventListener('click', () => {
+      const raw = document.getElementById('import-textarea').value.trim();
+      if (!raw) return showToast('Paste a passport code first');
+      try {
+        const json = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (KB8D.loadPassportData(json)) {
+          passportData = KB8D.getPassportData();
+          updateCard();
+          showToast('Passport loaded!');
+        } else {
+          showToast('Invalid passport data');
+        }
+      } catch (e) {
+        try {
+          const json = JSON.parse(raw);
+          if (KB8D.loadPassportData(json)) {
+            passportData = KB8D.getPassportData();
+            updateCard();
+            showToast('Passport loaded!');
+          } else {
+            showToast('Invalid passport data');
+          }
+        } catch {
+          showToast('Could not parse passport code');
+        }
+      }
+    });
+
+    // ── SCAN QR ──
+    document.getElementById('btn-scan').addEventListener('click', () => {
+      if ('BarcodeDetector' in window) {
+        showToast('Point camera at QR code...');
+      } else {
+        showToast('BarcodeDetector not available in this browser');
+      }
+    });
+
+    // ── TOAST ──
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // ── INIT ──
+    updateCard();
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>

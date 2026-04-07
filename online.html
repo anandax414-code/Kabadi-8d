@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KABADI-8D | Online Arena</title>
+  <link rel="stylesheet" href="kabadi.css">
+  <style>
+    .arena-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: var(--space-6);
+      padding-top: calc(var(--nav-height) + var(--space-6));
+      min-height: 100vh;
+    }
+
+    .arena-main { display: flex; flex-direction: column; gap: var(--space-6); }
+    .arena-sidebar { display: flex; flex-direction: column; gap: var(--space-6); }
+
+    /* Mode Selector */
+    .mode-tabs {
+      display: flex;
+      gap: 2px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      padding: 3px;
+      border: 1px solid var(--dark-border);
+    }
+
+    .mode-tab {
+      flex: 1;
+      padding: var(--space-3) var(--space-4);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-align: center;
+      border-radius: 8px;
+      color: var(--dark-text-muted);
+      transition: all 0.25s ease;
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .mode-tab:hover { color: var(--dark-text-secondary); }
+    .mode-tab.active { background: var(--brick); color: #fff; box-shadow: 0 2px 12px rgba(192,57,43,0.4); }
+
+    /* Game Canvas Area */
+    .game-canvas-wrap {
+      position: relative;
+      background: var(--bg-dark-surface);
+      border: 1px solid var(--dark-border);
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 16/10;
+      min-height: 400px;
+    }
+
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Game HUD overlay */
+    .game-hud {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: var(--space-4);
+      pointer-events: none;
+    }
+
+    .hud-stat {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--dark-text-muted);
+    }
+
+    .hud-stat strong {
+      color: var(--dark-text);
+      font-size: 16px;
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .game-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6,8,12,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 5;
+      gap: var(--space-4);
+    }
+
+    .overlay-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .overlay-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--dark-text-secondary);
+      text-align: center;
+      padding: 0 var(--space-4);
+    }
+
+    .overlay-result {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      display: flex;
+      gap: var(--space-6);
+      margin-top: var(--space-4);
+    }
+
+    .overlay-result div {
+      text-align: center;
+    }
+
+    .overlay-result .val {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cyan);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .overlay-result .lbl {
+      font-size: 10px;
+      color: var(--dark-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Ghost Race diff */
+    .ghost-diff {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 4;
+      animation: floatUp 1.5s ease-out forwards;
+    }
+
+    .ghost-diff.faster { color: var(--green); }
+    .ghost-diff.slower { color: var(--brick-light); }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-40px); }
+    }
+
+    /* Challenge section */
+    .challenge-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .challenge-code {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      color: var(--cyan);
+      text-align: center;
+      padding: var(--space-4);
+      background: rgba(0,212,170,0.06);
+      border: 1px dashed rgba(0,212,170,0.3);
+      border-radius: 8px;
+    }
+
+    .challenge-input-row {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .challenge-input-row input {
+      flex: 1;
+      background: var(--bg-dark-surface);
+      border: 1.5px solid var(--dark-border);
+      color: var(--dark-text);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      padding: var(--space-3) var(--space-4);
+      border-radius: 8px;
+      text-align: center;
+      outline: none;
+    }
+
+    .challenge-input-row input:focus {
+      border-color: var(--steel);
+    }
+
+    /* Profile Card */
+    .profile-card {
+      position: relative;
+    }
+
+    .profile-username {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: var(--space-4);
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .profile-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+    }
+
+    .profile-stat {
+      padding: var(--space-3);
+      background: rgba(255,255,255,0.03);
+      border-radius: 8px;
+    }
+
+    .profile-stat .val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .profile-stat .val.vsync-val { color: var(--cyan); }
+    .profile-stat .val.rt-val { color: var(--steel-light); }
+
+    .profile-stat .lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--dark-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .ready-status {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--green);
+      margin-top: var(--space-4);
+    }
+
+    /* Leaderboard Canvas */
+    .lb-canvas-wrap {
+      position: relative;
+      border: 1px solid var(--dark-border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-dark-surface);
+    }
+
+    #lb-canvas {
+      width: 100%;
+      height: 600px;
+    }
+
+    /* Daily Raid Info */
+    .daily-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-3) var(--space-4);
+      background: rgba(243,156,18,0.08);
+      border: 1px solid rgba(243,156,18,0.2);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .daily-info .day-label { color: var(--amber); font-weight: 700; }
+    .daily-info .day-score { color: var(--dark-text-secondary); }
+
+    @media (max-width: 900px) {
+      .arena-layout {
+        grid-template-columns: 1fr;
+      }
+      .game-canvas-wrap { min-height: 300px; }
+      .mode-tab {
+        font-size: 10px;
+        letter-spacing: 0.8px;
+        padding: var(--space-2) var(--space-2);
+      }
+    }
+  </style>
+</head>
+<body class="dark-mode">
+  <nav id="main-nav" class="nav"></nav>
+
+  <div class="container">
+    <div class="arena-layout">
+      <div class="arena-main">
+        <!-- Mode Tabs -->
+        <div class="mode-tabs">
+          <div class="mode-tab active" data-mode="ghost">Ghost Race</div>
+          <div class="mode-tab" data-mode="daily">Daily Raid</div>
+          <div class="mode-tab" data-mode="challenge">Challenge</div>
+        </div>
+
+        <!-- Game Canvas -->
+        <div class="game-canvas-wrap" id="game-wrap">
+          <canvas id="game-canvas"></canvas>
+          <div class="game-hud">
+            <div class="hud-stat">TRIAL <strong id="hud-trial">0/50</strong></div>
+            <div class="hud-stat">AVG RT <strong id="hud-avgrt">—</strong></div>
+            <div class="hud-stat">HITS <strong id="hud-hits">0</strong></div>
+            <div class="hud-stat">V-SYNC <strong id="hud-vsync">—</strong></div>
+          </div>
+          <!-- Overlay -->
+          <div class="game-overlay" id="game-overlay">
+            <div class="overlay-title" id="overlay-title">GHOST RACE</div>
+            <div class="overlay-sub" id="overlay-sub">Race against a recorded raider's reaction times</div>
+            <button class="btn btn-primary" id="overlay-btn" style="margin-top: 12px;">START RAID</button>
+            <div class="overlay-result" id="overlay-result" style="display:none;"></div>
+          </div>
+        </div>
+
+        <!-- Daily Raid Info (shown when daily mode) -->
+        <div class="daily-info" id="daily-info" style="display:none;">
+          <span class="day-label">DAILY RAID — <span id="daily-date"></span></span>
+          <span class="day-score">Today's #1: <strong>4,812ms</strong> total</span>
+        </div>
+
+        <!-- Challenge Section (shown when challenge mode) -->
+        <div class="game-panel challenge-section" id="challenge-section" style="display:none;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+              <div class="data-label" style="margin-bottom: 4px;">Issue a Challenge</div>
+              <p style="font-size: 13px; color: var(--dark-text-secondary);">Generate a code. Share it. Compare results.</p>
+            </div>
+            <button class="btn btn-primary" id="gen-challenge-btn">GENERATE CODE</button>
+          </div>
+          <div class="challenge-code" id="challenge-code" style="display:none;"></div>
+          <div style="margin-top: 8px;">
+            <div class="data-label" style="margin-bottom: 8px;">Enter a Challenge Code</div>
+            <div class="challenge-input-row">
+              <input type="text" maxlength="6" placeholder="ABC123" id="challenge-input">
+              <button class="btn btn-outline" id="join-challenge-btn">JOIN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Online Leaderboard -->
+        <div class="game-panel" style="padding: var(--space-4);">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4);">
+            <span class="data-label">Global Leaderboard — Top 20</span>
+          </div>
+          <div class="lb-canvas-wrap">
+            <canvas id="lb-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="arena-sidebar">
+        <!-- Profile Card -->
+        <div class="game-panel profile-card">
+          <div class="data-label" style="margin-bottom: 12px;">Your Profile</div>
+          <div class="profile-username">
+            <input type="text" id="username-input" placeholder="Anonymous Raider" style="background: transparent; border: none; color: var(--dark-text); font-size: 18px; font-weight: 700; font-family: var(--font-display); width: 100%; outline: none; padding: 0;">
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat">
+              <div class="val vsync-val" id="prof-vsync">0.76</div>
+              <div class="lbl">V-Sync</div>
+            </div>
+            <div class="profile-stat">
+              <div class="val rt-val" id="prof-rt">129ms</div>
+              <div class="lbl">Best RT</div>
+            </div>
+            <div class="profile-stat">
+              <div class="val" id="prof-tier">T10</div>
+              <div class="lbl">Tier</div>
+            </div>
+            <div class="profile-stat">
+              <div class="val" id="prof-prestige">P0</div>
+              <div class="lbl">Prestige</div>
+            </div>
+            <div class="profile-stat">
+              <div class="val" id="prof-streak">0</div>
+              <div class="lbl">Streak</div>
+            </div>
+            <div class="profile-stat">
+              <div class="val" id="prof-cxp">0</div>
+              <div class="lbl">Challenge XP</div>
+            </div>
+          </div>
+          <div class="ready-status">
+            <span class="pulse-dot"></span> Ready to raid
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="game-panel">
+          <div class="data-label" style="margin-bottom: 12px;">Session Summary</div>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px;">
+              <span style="color: var(--dark-text-muted);">Races Today</span>
+              <span id="races-today">0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px;">
+              <span style="color: var(--dark-text-muted);">Ghosts Beaten</span>
+              <span style="color: var(--green);" id="ghosts-beaten">0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px;">
+              <span style="color: var(--dark-text-muted);">Daily Rank</span>
+              <span id="daily-rank">—</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 13px;">
+              <span style="color: var(--dark-text-muted);">Challenges Won</span>
+              <span style="color: var(--amber);" id="challenges-won">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="game-panel" style="border-color: rgba(192,57,43,0.2);">
+          <div class="data-label" style="color: var(--brick-light); margin-bottom: 8px;">Raid Tip</div>
+          <p style="font-size: 13px; color: var(--dark-text-secondary); line-height: 1.6;" id="raid-tip">
+            Focus on the rhythm, not the position. Your implicit learning system will handle spatial prediction — let your conscious mind track the tempo.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="kb8d-core.js"></script>
+  <script type="module">
+    import { pickPosition, pickCueType, pickInterval, computeVSync, initAudio, playPositionTone, playHitSound, playMissSound, TIER_XP, POSITION_TONES, INTERVALS } from './kb8d-engine.js';
+
+    KB8D.initNav('online');
+
+    // Load profile
+    const profile = KB8D.getProfile();
+    document.getElementById('username-input').value = profile.username === 'Anonymous Raider' ? '' : profile.username;
+    document.getElementById('prof-vsync').textContent = profile.vsync.toFixed(2);
+    document.getElementById('prof-rt').textContent = profile.bestRT + 'ms';
+    document.getElementById('prof-tier').textContent = 'T' + profile.tier;
+    document.getElementById('prof-prestige').textContent = 'P' + profile.prestige;
+    document.getElementById('prof-streak').textContent = profile.streak;
+    document.getElementById('prof-cxp').textContent = profile.challengeXP;
+
+    // Username save
+    document.getElementById('username-input').addEventListener('change', function() {
+      KB8D.set('username', this.value || 'Anonymous Raider');
+    });
+
+    // Mode switching
+    let currentMode = 'ghost';
+    const tabs = document.querySelectorAll('.mode-tab');
+    const dailyInfo = document.getElementById('daily-info');
+    const challengeSection = document.getElementById('challenge-section');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub = document.getElementById('overlay-sub');
+
+    const modeInfo = {
+      ghost: { title: 'GHOST RACE', sub: 'Race against a recorded raider\'s reaction times' },
+      daily: { title: 'DAILY RAID', sub: '50 trials. Same sequence for everyone. Lowest total RT wins.' },
+      challenge: { title: 'CHALLENGE MATCH', sub: 'Enter a code or generate one. Compare V-Sync head-to-head.' },
+    };
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMode = tab.dataset.mode;
+        dailyInfo.style.display = currentMode === 'daily' ? 'flex' : 'none';
+        challengeSection.style.display = currentMode === 'challenge' ? 'flex' : 'none';
+        overlayTitle.textContent = modeInfo[currentMode].title;
+        overlaySub.textContent = modeInfo[currentMode].sub;
+        resetGame();
+      });
+    });
+
+    // Daily date
+    const today = new Date();
+    document.getElementById('daily-date').textContent = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    // Challenge code generation
+    document.getElementById('gen-challenge-btn').addEventListener('click', () => {
+      const code = KB8D.generateChallengeCode();
+      const codeEl = document.getElementById('challenge-code');
+      codeEl.textContent = code;
+      codeEl.style.display = 'block';
+    });
+
+    // ---- GAME ENGINE ----
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const gameWrap = document.getElementById('game-wrap');
+    const overlay = document.getElementById('game-overlay');
+    const overlayBtn = document.getElementById('overlay-btn');
+    const overlayResult = document.getElementById('overlay-result');
+
+    let gameState = 'idle'; // idle, playing, finished
+    let trials = [];
+    let ghostTrials = [];
+    let currentTrial = 0;
+    let totalTrials = 50;
+    let targetNode = -1;
+    let targetTime = 0;
+    let hits = 0;
+    let rts = [];
+    let ghostRTs = [];
+    let racesCount = 0;
+    let ghostsBeaten = 0;
+
+    function resizeCanvas() {
+      const rect = gameWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      canvas.style.width = rect.width + 'px';
+      canvas.style.height = rect.height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Engine-based ghost generation using full v2 Markov + bias system
+    const ghostMotif = [2, 5, 1, 6];
+    let ghostMotifIdx = 0;
+    const ghostBias = [0, 2, 5];
+    const ghostTier = profile.tier || 10;
+
+    function generateGhost() {
+      ghostMotifIdx = 0;
+      const g = [];
+      let ladderIdx = 0;
+      for (let i = 0; i < totalTrials; i++) {
+        const { pos, motifIndex } = pickPosition(ghostTier, ghostMotif, ghostMotifIdx, ghostBias);
+        ghostMotifIdx = motifIndex;
+        const interval = pickInterval(ladderIdx);
+        // Simulated ghost RT based on tier
+        const rt = Math.max(100, 280 - ghostTier * 5 + Math.floor(Math.random() * 160));
+        g.push({ node: pos, rt, interval: Math.round(interval), cue: pickCueType(ghostTier) });
+        if (i % 10 === 9 && ladderIdx < INTERVALS.length - 1) ladderIdx++;
+      }
+      return g;
+    }
+
+    function generateDailySequence() {
+      const seed = KB8D.getDailySeed();
+      const rng = KB8D.seededRandom(seed);
+      const seq = [];
+      for (let i = 0; i < totalTrials; i++) {
+        seq.push({
+          node: Math.floor(rng() * 8),
+          interval: 300 + Math.floor(rng() * 300),
+          cue: 'NONE',
+        });
+      }
+      return seq;
+    }
+
+    function resetGame() {
+      gameState = 'idle';
+      currentTrial = 0;
+      hits = 0;
+      rts = [];
+      targetNode = -1;
+      overlay.style.display = 'flex';
+      overlayBtn.style.display = 'block';
+      overlayResult.style.display = 'none';
+      overlayBtn.textContent = 'START RAID';
+      overlayTitle.textContent = modeInfo[currentMode].title;
+      overlaySub.textContent = modeInfo[currentMode].sub;
+      updateHUD();
+    }
+
+    function startGame() {
+      gameState = 'playing';
+      currentTrial = 0;
+      hits = 0;
+      rts = [];
+      overlay.style.display = 'none';
+
+      if (currentMode === 'ghost') {
+        ghostTrials = generateGhost();
+        ghostRTs = ghostTrials.map(t => t.rt);
+      } else if (currentMode === 'daily') {
+        ghostTrials = generateDailySequence();
+        ghostRTs = [];
+      } else {
+        const seed = document.getElementById('challenge-input').value || KB8D.generateChallengeCode();
+        const rng = KB8D.seededRandom(seed.split('').reduce((a,c) => a + c.charCodeAt(0), 0));
+        ghostTrials = [];
+        for (let i = 0; i < totalTrials; i++) {
+          ghostTrials.push({ node: Math.floor(rng() * 8), interval: 300 + Math.floor(rng() * 300) });
+        }
+        ghostRTs = [];
+      }
+
+      nextTrial();
+    }
+
+    function nextTrial() {
+      if (currentTrial >= totalTrials) {
+        endGame();
+        return;
+      }
+      const trial = ghostTrials[currentTrial] || { node: Math.floor(Math.random() * 8), interval: 400, cue: 'NONE' };
+      const delay = trial.interval || 400;
+      targetNode = -1;
+      updateHUD();
+
+      setTimeout(() => {
+        if (gameState !== 'playing') return;
+        targetNode = trial.node;
+        targetTime = performance.now();
+        // Play spatial tone from engine
+        try { initAudio(); playPositionTone(trial.node, 0.3); } catch(e) {}
+      }, delay);
+    }
+
+    function handleTap(nodeIdx) {
+      if (gameState !== 'playing' || targetNode === -1) return;
+      if (nodeIdx === targetNode) {
+        const rt = performance.now() - targetTime;
+        rts.push(rt);
+        hits++;
+        try { playHitSound(); } catch(e) {}
+
+        // Show ghost diff for ghost mode
+        if (currentMode === 'ghost' && ghostRTs[currentTrial] !== undefined) {
+          const diff = rt - ghostRTs[currentTrial];
+          showGhostDiff(diff);
+        }
+
+        targetNode = -1;
+        currentTrial++;
+        updateHUD();
+        nextTrial();
+      }
+    }
+
+    function showGhostDiff(diffMs) {
+      const el = document.createElement('div');
+      el.className = 'ghost-diff ' + (diffMs < 0 ? 'faster' : 'slower');
+      el.textContent = diffMs < 0 ? `+${Math.abs(diffMs).toFixed(0)}ms faster` : `-${diffMs.toFixed(0)}ms behind`;
+      el.style.left = '50%';
+      el.style.top = '50%';
+      el.style.transform = 'translateX(-50%)';
+      gameWrap.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }
+
+    function endGame() {
+      gameState = 'finished';
+      targetNode = -1;
+      racesCount++;
+      document.getElementById('races-today').textContent = racesCount;
+
+      const avgRT = rts.length > 0 ? rts.reduce((a,b) => a+b, 0) / rts.length : 0;
+      const totalRT = rts.reduce((a,b) => a+b, 0);
+      const vsync = Math.min(1, 0.5 + (1 - avgRT / 600) * 0.5).toFixed(2);
+
+      overlay.style.display = 'flex';
+      overlayBtn.textContent = 'RAID AGAIN';
+
+      if (currentMode === 'ghost') {
+        const ghostAvg = ghostRTs.reduce((a,b) => a+b, 0) / ghostRTs.length;
+        const margin = (ghostAvg - avgRT).toFixed(0);
+        const won = avgRT < ghostAvg;
+        if (won) ghostsBeaten++;
+        document.getElementById('ghosts-beaten').textContent = ghostsBeaten;
+
+        overlayTitle.textContent = won ? 'VICTORY' : avgRT === ghostAvg ? 'DRAW' : 'DEFEATED';
+        overlayTitle.style.color = won ? 'var(--green)' : avgRT === ghostAvg ? 'var(--amber)' : 'var(--brick-light)';
+        overlaySub.textContent = won ? `You beat the ghost by ${Math.abs(margin)}ms avg` : `Ghost was ${Math.abs(margin)}ms faster on average`;
+      } else if (currentMode === 'daily') {
+        overlayTitle.textContent = 'RAID COMPLETE';
+        overlayTitle.style.color = 'var(--cyan)';
+        overlaySub.textContent = `Total RT: ${totalRT.toFixed(0)}ms across ${hits} hits`;
+      } else {
+        overlayTitle.textContent = 'CHALLENGE COMPLETE';
+        overlayTitle.style.color = 'var(--amber)';
+        overlaySub.textContent = 'Share your results to compare!';
+      }
+
+      overlayResult.style.display = 'flex';
+      overlayResult.innerHTML = `
+        <div><span class="val">${avgRT.toFixed(0)}ms</span><span class="lbl">Avg RT</span></div>
+        <div><span class="val">${Math.min(...rts).toFixed(0)}ms</span><span class="lbl">Best RT</span></div>
+        <div><span class="val">${vsync}</span><span class="lbl">V-Sync</span></div>
+        <div><span class="val">${hits}/${totalTrials}</span><span class="lbl">Hits</span></div>
+      `;
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-trial').textContent = `${currentTrial}/${totalTrials}`;
+      document.getElementById('hud-hits').textContent = hits;
+      if (rts.length > 0) {
+        const avg = rts.reduce((a,b) => a+b, 0) / rts.length;
+        document.getElementById('hud-avgrt').textContent = avg.toFixed(0) + 'ms';
+        document.getElementById('hud-vsync').textContent = Math.min(1, 0.5 + (1 - avg / 600) * 0.5).toFixed(2);
+      }
+    }
+
+    overlayBtn.addEventListener('click', () => {
+      if (gameState === 'finished') resetGame();
+      setTimeout(startGame, 100);
+    });
+
+    // Canvas click → detect node
+    canvas.addEventListener('click', (e) => {
+      if (gameState !== 'playing' || targetNode === -1) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const cw = rect.width;
+      const ch = rect.height;
+      const ringCx = cw / 2;
+      const ringCy = ch / 2;
+      const ringR = Math.min(cw, ch) * 0.3;
+
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = ringCx + Math.cos(angle) * ringR;
+        const ny = ringCy + Math.sin(angle) * ringR;
+        const dist = Math.sqrt((mx - nx) ** 2 + (my - ny) ** 2);
+        if (dist < 30) {
+          handleTap(i);
+          return;
+        }
+      }
+    });
+
+    // Touch support
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const clickEvent = new MouseEvent('click', {
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+      });
+      canvas.dispatchEvent(clickEvent);
+    }, { passive: false });
+
+    // Game render loop
+    let ghostFlashNodes = [];
+    function render(ts) {
+      const rect = gameWrap.getBoundingClientRect();
+      const cw = rect.width;
+      const ch = rect.height;
+      ctx.clearRect(0, 0, cw, ch);
+
+      const ringCx = cw / 2;
+      const ringCy = ch / 2;
+      const ringR = Math.min(cw, ch) * 0.3;
+
+      // Draw subtle ring
+      ctx.beginPath();
+      ctx.arc(ringCx, ringCy, ringR + 15, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Connection lines
+      for (let i = 0; i < 8; i++) {
+        const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 1) % 8 / 8) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(ringCx + Math.cos(a1) * ringR, ringCy + Math.sin(a1) * ringR);
+        ctx.lineTo(ringCx + Math.cos(a2) * ringR, ringCy + Math.sin(a2) * ringR);
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Cross lines
+      for (let i = 0; i < 4; i++) {
+        const a1 = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const a2 = ((i + 4) / 8) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(ringCx + Math.cos(a1) * ringR, ringCy + Math.sin(a1) * ringR);
+        ctx.lineTo(ringCx + Math.cos(a2) * ringR, ringCy + Math.sin(a2) * ringR);
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Ghost nodes (in ghost mode, show ghost's current trial target faded)
+      if (currentMode === 'ghost' && gameState === 'playing' && ghostTrials[currentTrial]) {
+        const gn = ghostTrials[currentTrial].node;
+        const angle = (gn / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = ringCx + Math.cos(angle) * ringR;
+        const ny = ringCy + Math.sin(angle) * ringR;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(41,128,185,0.25)';
+        ctx.fill();
+      }
+
+      // Nodes
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const nx = ringCx + Math.cos(angle) * ringR;
+        const ny = ringCy + Math.sin(angle) * ringR;
+
+        if (i === targetNode) {
+          // Active target glow
+          const glow = ctx.createRadialGradient(nx, ny, 0, nx, ny, 35);
+          glow.addColorStop(0, `rgba(192, 57, 43, ${0.5 + 0.2 * Math.sin(ts / 200)})`);
+          glow.addColorStop(1, 'rgba(192, 57, 43, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(nx - 35, ny - 35, 70, 70);
+
+          ctx.beginPath();
+          ctx.arc(nx, ny, 14, 0, Math.PI * 2);
+          ctx.fillStyle = '#c0392b';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(nx, ny, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff';
+          ctx.globalAlpha = 0.4;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.beginPath();
+          ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(41,128,185,0.35)';
+          ctx.fill();
+        }
+      }
+
+      // Center
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.font = '500 10px "JetBrains Mono"';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('8D', ringCx, ringCy);
+
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+
+    // ---- LEADERBOARD CANVAS ----
+    (function() {
+      const lbCanvas = document.getElementById('lb-canvas');
+      const lbCtx = lbCanvas.getContext('2d');
+      const entries = KB8D.generateLeaderboard(20);
+
+      function drawLB() {
+        const wrap = lbCanvas.parentElement;
+        const w = wrap.clientWidth;
+        const h = 600;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        lbCanvas.width = w * dpr;
+        lbCanvas.height = h * dpr;
+        lbCanvas.style.width = w + 'px';
+        lbCanvas.style.height = h + 'px';
+        lbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Header
+        lbCtx.fillStyle = 'rgba(255,255,255,0.04)';
+        lbCtx.fillRect(0, 0, w, 36);
+        lbCtx.font = '600 10px "JetBrains Mono"';
+        lbCtx.fillStyle = '#505878';
+        lbCtx.textBaseline = 'middle';
+
+        const cols = [24, 80, w * 0.4, w * 0.55, w * 0.68, w * 0.82];
+        const headers = ['#', 'HANDLE', 'V-SYNC', 'BEST RT', 'TIER', ''];
+        headers.forEach((h, i) => {
+          lbCtx.textAlign = i === 0 ? 'center' : 'left';
+          lbCtx.fillText(h, cols[i], 18);
+        });
+
+        // Rows
+        entries.forEach((entry, i) => {
+          const y = 48 + i * 27;
+
+          // Hover stripe
+          if (i % 2 === 0) {
+            lbCtx.fillStyle = 'rgba(255,255,255,0.015)';
+            lbCtx.fillRect(0, y - 12, w, 27);
+          }
+
+          // Rank color
+          const rankColors = { 0: '#f1c40f', 1: '#bdc3c7', 2: '#cd7f32' };
+          lbCtx.font = '700 12px "JetBrains Mono"';
+          lbCtx.textAlign = 'center';
+          lbCtx.fillStyle = rankColors[i] || (entry.tier >= 16 ? '#00d4aa' : '#8a90a8');
+          lbCtx.fillText(entry.rank, cols[0], y);
+
+          // Handle
+          lbCtx.textAlign = 'left';
+          lbCtx.font = '600 12px "Inter"';
+          lbCtx.fillStyle = rankColors[i] || '#e8e8ec';
+          lbCtx.fillText(entry.handle, cols[1], y);
+
+          // V-Sync
+          lbCtx.font = '600 12px "JetBrains Mono"';
+          lbCtx.fillStyle = '#00d4aa';
+          lbCtx.fillText(entry.vsync.toFixed(2), cols[2], y);
+
+          // Best RT
+          lbCtx.fillStyle = '#3498db';
+          lbCtx.fillText(entry.bestRT + 'ms', cols[3], y);
+
+          // Tier
+          lbCtx.fillStyle = entry.tier >= 16 ? '#00d4aa' : '#8a90a8';
+          lbCtx.fillText('T' + entry.tier, cols[4], y);
+
+          // Country
+          lbCtx.font = '16px serif';
+          lbCtx.fillText(entry.country, cols[5], y);
+        });
+      }
+
+      drawLB();
+      window.addEventListener('resize', drawLB);
+    })();
+
+    // Tips rotation
+    const tips = [
+      "Focus on the rhythm, not the position. Your implicit learning system will handle spatial prediction.",
+      "In Ghost Race, watch the faded blue node — it shows where the ghost is aiming. Use it to predict.",
+      "The Daily Raid uses the same sequence for everyone. Practice it multiple times to find the optimal rhythm.",
+      "Challenge matches compare V-Sync, not just speed. Accuracy matters as much as raw RT.",
+      "Your Forbearance Index improves when you resist tapping invalid targets. Patience is power.",
+      "V-Sync 0.83 is the elite benchmark. Every 0.01 above it puts you in the top percentile.",
+    ];
+    document.getElementById('raid-tip').textContent = tips[Math.floor(Math.random() * tips.length)];
+  </script>
+<script data-pplx-inline-edit>
+(function(){
+  if(window===window.top)return;
+  function inlineAll(orig,clone){
+    if(orig.nodeType!==1)return;
+    try{
+      var cs=getComputedStyle(orig);
+      var t='';
+      for(var i=0;i<cs.length;i++){t+=cs[i]+':'+cs.getPropertyValue(cs[i])+';';}
+      clone.style.cssText=t;
+    }catch(e){}
+    var oc=orig.children,cc=clone.children;
+    for(var j=0;j<oc.length&&j<cc.length;j++){inlineAll(oc[j],cc[j]);}
+  }
+  function stripExternal(clone){
+    var imgs=clone.querySelectorAll('img');
+    for(var i=0;i<imgs.length;i++){
+      var s=imgs[i].getAttribute('src');
+      if(s&&!s.startsWith('data:'))imgs[i].removeAttribute('src');
+    }
+    var all=clone.querySelectorAll('*');
+    for(var i=0;i<all.length;i++){
+      var st=all[i].style.cssText;
+      if(st&&st.indexOf('url(')>=0){
+        all[i].style.cssText=st.replace(/url\(["']?(?!data:)[^)"']*["']?\)/gi,'none');
+      }
+    }
+  }
+  window.addEventListener('message',function(e){
+    if(!e.data||e.data.type!=='INLINE_EDIT_CAPTURE_REQUEST')return;
+    var scrollX=window.scrollX||window.pageXOffset||0;
+    var scrollY=window.scrollY||window.pageYOffset||0;
+    var w=window.innerWidth,h=window.innerHeight;
+    try{
+      var clone=document.documentElement.cloneNode(true);
+      var rm=clone.querySelectorAll('script,link[rel="stylesheet"],style');
+      for(var i=0;i<rm.length;i++){rm[i].remove();}
+      inlineAll(document.documentElement,clone);
+      stripExternal(clone);
+      var html=new XMLSerializer().serializeToString(clone);
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+        +'<foreignObject width="100%" height="100%">'
+        +'<div xmlns="http://www.w3.org/1999/xhtml" style="width:'+w+'px;height:'+h+'px;overflow:hidden">'
+        +'<div style="transform:translate(-'+scrollX+'px,-'+scrollY+'px);transform-origin:top left">'
+        +html+'</div></div></foreignObject></svg>';
+      var svgUrl='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      var img=new Image();
+      img.onload=function(){
+        var c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0);
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:c.toDataURL('image/png'),scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.onerror=function(){
+        window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+      };
+      img.src=svgUrl;
+    }catch(err){
+      window.parent.postMessage({type:'INLINE_EDIT_SCREENSHOT_RESULT',dataUrl:null,scrollX:scrollX,scrollY:scrollY},'*');
+    }
+  });
+})();
+</script></body>
+</html>
